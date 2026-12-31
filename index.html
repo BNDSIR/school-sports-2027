@@ -279,9 +279,9 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="stopAnnouncement()">🔇 Stop Voice</button>
           <select id="announce-lang" style="width:auto; padding:6px 10px; font-size:0.84rem; font-weight:700;">
-  <option value="bn">🔊 বাংলা ঘোষণা (Bengali)</option>
-  <option value="en">🔊 English Announcement</option>
-</select>
+            <option value="bn">🔊 বাংলা ঘোষণা (Bengali)</option>
+            <option value="en">🔊 English Announcement</option>
+          </select>
           <button class="btn btn-warning btn-sm" onclick="openInchargeResultModal()">+ Upload Result (PIN)</button>
           <button class="btn btn-outline btn-sm" onclick="refreshLiveBoard()">🔄 Refresh</button>
         </div>
@@ -431,10 +431,10 @@
                 <th style="width:70px;">Order #</th>
                 <th>Category</th>
                 <th>Event / Game</th>
+                <th>Bengali Event Name (ঘোষণার জন্য)</th>
                 <th>Time (optional)</th>
                 <th>Assigned Teacher</th>
                 <th>In-Charge Password</th>
-                <th>Bengali Event Name (ঘোষণার জন্য)</th>
               </tr>
             </thead>
             <tbody id="event-order-tbody"></tbody>
@@ -761,14 +761,7 @@
     } catch (err) { alert('Failed to update lock status: ' + err.message); }
   }
 
-  // AI GOOGLE TEXT-TO-SPEECH (NATURAL BENGALI + ENGLISH CHEST NO & NAME)
-  function stopAnnouncement() {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  }
-
-  
-
-// Ensure voices are loaded on mobile browsers (Chrome/Edge/Safari)
+  // Ensure voices are loaded on mobile browsers (Chrome/Edge/Safari)
   if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }
@@ -822,7 +815,7 @@
     });
   }
 
-const CLASS_BN_MAP = {
+  const CLASS_BN_MAP = {
     'V': 'পঞ্চম', '5': 'পঞ্চম',
     'VI': 'ষষ্ঠ', '6': 'ষষ্ঠ',
     'VII': 'সপ্তম', '7': 'সপ্তম',
@@ -910,8 +903,8 @@ const CLASS_BN_MAP = {
 
     speakQueue(segs);
   }
-  
-    // CATEGORY FULL LIST MODAL
+
+  // CATEGORY FULL LIST MODAL
   async function openCategoryList(cat) {
     STATE.activeListCat = cat;
     const modal = document.getElementById('cat-list-modal');
@@ -1342,7 +1335,7 @@ const CLASS_BN_MAP = {
       s.dobRanges[c].color = document.getElementById(`color-${c}`).value;
       s.games[c] = document.getElementById(`games-${c}`).value.split(',').map(x => x.trim()).filter(Boolean);
     });
-   getAllEventKeys().forEach(k => {
+    getAllEventKeys().forEach(k => {
       const ord = document.getElementById(`eo-ord-${cssSafe(k)}`);
       if (!ord) return;
       s.eventMeta[k] = {
@@ -1388,7 +1381,7 @@ const CLASS_BN_MAP = {
           <button class="btn btn-danger btn-sm" onclick="STATE.settings.sportsPosts.splice(${i},1);renderStaffSection();">Remove</button>
         </div>`).join('')
       : '<small style="color:#64748b;">No Sports Day posts created yet.</small>';
-   document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => {
+    document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => {
       const [c, g] = k.split('||');
       const m = STATE.settings.eventMeta[k] || { order: '', time: '', staff: '', password: '', bnName: '' };
       const id = cssSafe(k);
