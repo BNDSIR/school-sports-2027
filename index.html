@@ -31,7 +31,7 @@
       transition: opacity 0.4s ease;
     }
     #welcome-screen.hide { opacity: 0; pointer-events: none; }
-    #welcome-screen img { max-width: 240px; width: 70%; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+    #welcome-screen img { max-width: 280px; width: 80%; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
 
     .container { max-width: 960px; margin: 0 auto; padding: 14px; }
     header {
@@ -63,6 +63,7 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-dark { background: #0f172a; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
     .btn-sm { padding: 8px 12px; font-size: 0.85rem; }
 
@@ -74,6 +75,13 @@
       border-radius: 10px; font-size: 0.95rem; background: #fff;
     }
     .hidden { display: none !important; }
+
+    .cat-card {
+      color: #fff; border-radius: 12px; padding: 14px 10px; text-align: center;
+      cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    }
+    .cat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
 
     .search-results { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
     .student-item {
@@ -93,19 +101,28 @@
     }
     .game-chip.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
 
-    /* Modal for Huge Chest No */
+    /* Modal for Huge Chest No & Category List */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15,23,42,0.75);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 1000;
     }
     .modal {
       background: #fff; border-radius: 18px; max-width: 440px; width: 100%;
       padding: 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
+    .modal-wide {
+      max-width: 900px; max-height: 90vh; display: flex; flex-direction: column;
+      text-align: left; padding: 18px;
+    }
     .huge-chest {
       font-size: 4.5rem; font-weight: 900; line-height: 1; margin: 10px 0;
       letter-spacing: 2px;
     }
+
+    .table-wrap { overflow: auto; flex: 1; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; position: sticky; top: 0; font-weight: 800; color: #0f172a; }
 
     /* A4 2-up Chest Number Printing */
     #print-area { display: none; }
@@ -125,38 +142,37 @@
       .chest-footer { font-size: 11pt; border-top: 2px solid #cbd5e1; padding-top: 6px; line-height: 1.4; }
     }
 
-
     /* Submitting Warning Overlay */
-#submit-loader {
-  position: fixed; inset: 0; z-index: 9998;
-  background: rgba(15, 23, 42, 0.85);
-  display: flex; align-items: center; justify-content: center;
-  padding: 20px; text-align: center;
-}
-#submit-loader .loader-box {
-  background: #fffbeb; border: 3px solid #f59e0b; border-radius: 18px;
-  max-width: 440px; width: 100%; padding: 24px 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-}
-#submit-loader .spinner {
-  width: 48px; height: 48px; border: 6px solid #fde68a;
-  border-top-color: #d97706; border-radius: 50%;
-  animation: spin 0.8s linear infinite; margin: 0 auto 14px;
-}
-#submit-loader p {
-  margin: 0; font-size: 1.15rem; font-weight: 800;
-  color: #92400e; line-height: 1.6;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+    #submit-loader {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+    }
+    #submit-loader .loader-box {
+      background: #fffbeb; border: 3px solid #f59e0b; border-radius: 18px;
+      max-width: 440px; width: 100%; padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    #submit-loader .spinner {
+      width: 48px; height: 48px; border: 6px solid #fde68a;
+      border-top-color: #d97706; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+    }
+    #submit-loader p {
+      margin: 0; font-size: 1.15rem; font-weight: 800;
+      color: #92400e; line-height: 1.6;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
   <!-- Welcome GIF Splash Screen -->
   <div id="welcome-screen">
-    <img id="welcome-gif" src="" alt="Welcome" />
-    <h1 id="welcome-title">School Sports 2027</h1>
-    <p id="welcome-status">Loading student database...</p>
+    <img id="welcome-gif" src="welcome.gif" alt="Welcome" />
+    <h1 id="welcome-title">বার্ষিক ক্রীড়া প্রতিযোগীতা-২০২৭</h1>
+    <p id="welcome-status">ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
   </div>
 
   <div class="container">
@@ -174,6 +190,9 @@
       <button class="big-home-btn" onclick="showView('register')">
         🏃‍♂️ OPEN TEACHER REGISTRATION
       </button>
+      <div style="font-size:0.85rem; color:#475569; margin:4px 0 8px; font-weight:700;">
+        Click any category below to view the full registered list:
+      </div>
       <div class="grid-3" id="home-counts"></div>
       <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
         <button class="btn btn-dark" onclick="openAdminLogin()">⚙️ Admin Section</button>
@@ -254,8 +273,12 @@
           <label>Filter Category</label>
           <select id="exp-cat" onchange="populateExportGames()">
             <option value="ALL">All Categories</option>
-            <option value="SJB">SJB</option><option value="JB">JB</option><option value="SB">SB</option>
-            <option value="SJG">SJG</option><option value="JG">JG</option><option value="SG">SG</option>
+            <option value="SJB">Sub Junior Boys (SJB)</option>
+            <option value="JB">Junior Boys (JB)</option>
+            <option value="SB">Senior Boys (SB)</option>
+            <option value="SJG">Sub Junior Girls (SJG)</option>
+            <option value="JG">Junior Girls (JG)</option>
+            <option value="SG">Senior Girls (SG)</option>
           </select>
         </div>
         <div>
@@ -264,8 +287,15 @@
         </div>
       </div>
       <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="exportEventExcel()">📊 Export Excel (.xlsx)</button>
-        <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export PDF</button>
+        <button class="btn btn-primary" onclick="exportEventExcel()">📊 Export Filtered Excel (.xlsx)</button>
+        <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export Filtered PDF</button>
+      </div>
+      <div style="margin-top:12px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">
+        <div style="font-weight:800; color:#1e3a8a; margin-bottom:8px;">📦 Master Export (ALL Category-Wise & ALL Event-Wise Lists)</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="exportAllExcel()">📚 Export ALL Lists (Excel)</button>
+          <button class="btn btn-dark" onclick="exportAllPDF()">📑 Export ALL Lists (PDF with Page No)</button>
+        </div>
       </div>
 
       <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
@@ -298,32 +328,77 @@
     </div>
   </div>
 
-<!-- Submitting Warning Overlay -->
-<div id="submit-loader" class="hidden">
-  <div class="loader-box">
-    <div class="spinner"></div>
-    <p>চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন</p>
+  <!-- Category Full List Modal (Home Window Click) -->
+  <div id="cat-list-modal" class="modal-bg hidden">
+    <div class="modal modal-wide">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <h2 id="cl-title" style="margin:0;">Category List</h2>
+          <small id="cl-subtitle" style="color:#64748b;"></small>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeCatListModal()">✖ Close</button>
+      </div>
+      <input id="cl-search" type="text" placeholder="Filter by Chest No, Name, Class, Roll or Game..." oninput="renderCatListRows()" style="margin-top:10px;" />
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SL</th>
+              <th>Chest No</th>
+              <th>Student Name</th>
+              <th>Class-Sec (Roll)</th>
+              <th>Student Code</th>
+              <th>DOB</th>
+              <th>Enrolled Games</th>
+            </tr>
+          </thead>
+          <tbody id="cl-tbody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
-</div>
-  
+
+  <!-- Submitting Warning Overlay -->
+  <div id="submit-loader" class="hidden">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <p>চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন</p>
+    </div>
+  </div>
+
   <!-- Hidden Print Container -->
   <div id="print-area"></div>
 
 <script>
-  // ⬇️ PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE ⬇️
+  // ⬇️ YOUR GOOGLE APPS SCRIPT WEB APP URL ⬇️
   const API_URL = 'https://script.google.com/macros/s/AKfycbz6KgP20ICR3mmtCimB2sszQSiynXmzhrp8eUcIECYmnSOnzOm6Ens59zdlUe-2ba04/exec';
 
   const CATS = ['SJB', 'JB', 'SB', 'SJG', 'JG', 'SG'];
-  let STATE = { settings: {}, students: [], registrations: [], counts: {}, selectedStudent: null, selectedCategory: '', selectedGames: [] };
+  const CAT_FULL_NAMES = {
+    SJB: 'Sub Junior Boys (SJB)',
+    JB:  'Junior Boys (JB)',
+    SB:  'Senior Boys (SB)',
+    SJG: 'Sub Junior Girls (SJG)',
+    JG:  'Junior Girls (JG)',
+    SG:  'Senior Girls (SG)'
+  };
 
-  
+  let STATE = {
+    settings: {}, students: [], registrations: [], counts: {},
+    selectedStudent: null, selectedCategory: '', selectedGames: [],
+    activeListCat: ''
+  };
+
+  function getCategoryFullName(cat) {
+    return (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.label) || CAT_FULL_NAMES[cat] || cat;
+  }
 
   function applyBranding() {
     const s = STATE.settings;
     document.getElementById('hdr-school').textContent = s.schoolName || 'School Sports 2027';
     document.getElementById('hdr-caption').textContent = s.caption || '';
     document.getElementById('hdr-logo').src = s.logoUrl || '';
-    document.getElementById('welcome-gif').src = s.welcomeGifUrl || 'https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif';
+    if (s.welcomeGifUrl) document.getElementById('welcome-gif').src = s.welcomeGifUrl;
     document.getElementById('welcome-title').textContent = s.caption || 'School Sports 2027';
   }
 
@@ -331,11 +406,69 @@
     const el = document.getElementById('home-counts');
     el.innerHTML = CATS.map(c => {
       const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[c]?.color) || '#0f172a';
-      return `<div style="background:${col}; color:#fff; border-radius:12px; padding:12px; text-align:center;">
-        <div style="font-size:0.85rem; opacity:0.9;">${c}</div>
-        <div style="font-size:1.6rem; font-weight:900;">${STATE.counts[c] || 0}</div>
+      return `<div class="cat-card" style="background:${col};" onclick="openCategoryList('${c}')">
+        <div style="font-size:0.85rem; opacity:0.95; font-weight:700;">${c}</div>
+        <div style="font-size:1.8rem; font-weight:900;">${STATE.counts[c] || 0}</div>
+        <div style="font-size:0.72rem; opacity:0.85; margin-top:2px;">Tap to view list →</div>
       </div>`;
     }).join('');
+  }
+
+  async function openCategoryList(cat) {
+    STATE.activeListCat = cat;
+    const modal = document.getElementById('cat-list-modal');
+    const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.color) || '#0f172a';
+    document.getElementById('cl-title').textContent = getCategoryFullName(cat);
+    document.getElementById('cl-title').style.color = col;
+    document.getElementById('cl-subtitle').textContent = 'Loading latest registrations...';
+    document.getElementById('cl-search').value = '';
+    document.getElementById('cl-tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;">Loading...</td></tr>';
+    modal.classList.remove('hidden');
+
+    try {
+      await loadRegistrations();
+      renderCatListRows();
+    } catch (err) {
+      document.getElementById('cl-subtitle').textContent = 'Error loading list: ' + err.message;
+    }
+  }
+
+  function renderCatListRows() {
+    const cat = STATE.activeListCat;
+    const q = document.getElementById('cl-search').value.trim().toLowerCase();
+    const list = STATE.registrations
+      .filter(r => r.category === cat)
+      .sort((a, b) => a.chestNo - b.chestNo)
+      .filter(r => {
+        if (!q) return true;
+        return String(r.chestNo).includes(q) ||
+          r.studentName.toLowerCase().includes(q) ||
+          r.className.toLowerCase().includes(q) ||
+          r.rollNo.toLowerCase().includes(q) ||
+          r.games.join(', ').toLowerCase().includes(q);
+      });
+
+    document.getElementById('cl-subtitle').textContent = `Total shown: ${list.length} student(s)`;
+    const tbody = document.getElementById('cl-tbody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">No registered students found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong style="font-size:1rem;">${r.chestNo}</strong></td>
+        <td><strong>${r.studentName}</strong></td>
+        <td>${r.className}-${r.section} (${r.rollNo})</td>
+        <td>${r.studentCode}</td>
+        <td>${r.dob}</td>
+        <td style="white-space:normal;">${r.games.join(', ')}</td>
+      </tr>
+    `).join('');
+  }
+
+  function closeCatListModal() {
+    document.getElementById('cat-list-modal').classList.add('hidden');
   }
 
   function showView(id) {
@@ -354,7 +487,7 @@
 
     box.classList.remove('hidden');
     if (!hits.length) { box.innerHTML = '<div style="padding:10px;color:#64748b;">No students found.</div>'; return; }
-    box.innerHTML = hits.map((st, idx) => `
+    box.innerHTML = hits.map(st => `
       <div class="student-item" onclick='selectStudent(${JSON.stringify(st).replace(/'/g, "&apos;")})'>
         <div><strong>${st.n}</strong><br><small>Code: ${st.id} | Class ${st.c}-${st.s} | Roll ${st.r}</small></div>
         <small>${st.d || ''}</small>
@@ -402,7 +535,7 @@
     STATE.selectedCategory = matched;
     const info = STATE.settings.dobRanges[matched];
     overlay.style.background = info.color || '#1e3a8a';
-    overlay.textContent = `Eligible Category: ${info.label || matched}`;
+    overlay.textContent = `Eligible Category: ${getCategoryFullName(matched)}`;
     overlay.classList.remove('hidden');
     renderGames(matched);
     gamesSec.classList.remove('hidden');
@@ -438,81 +571,80 @@
       el.firstElementChild.textContent = '✅';
     }
   }
-async function initApp() {
-  // Show your uploaded welcome.gif immediately while loading
-  document.getElementById('welcome-gif').src = 'welcome.gif';
-  document.getElementById('welcome-status').textContent = 'ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...';
 
-  try {
-    const res = await fetch(`${API_URL}?action=init`);
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error);
+  async function initApp() {
+    // Keep Welcome GIF visible until the entire student database finishes loading
+    document.getElementById('welcome-gif').src = 'welcome.gif';
+    document.getElementById('welcome-status').textContent = 'ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...';
 
-    STATE.settings = data.settings;
-    STATE.students = data.students;
-    STATE.counts = data.counts;
-    applyBranding();
-    renderCounts();
+    try {
+      const res = await fetch(`${API_URL}?action=init`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
 
-    document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
-    // Hide welcome GIF ONLY after the student database has finished loading
-    setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 300);
-  } catch (err) {
-    document.getElementById('welcome-status').textContent = 'Failed to load database. Check your Apps Script URL or refresh.';
-    // Keep visible or let the teacher tap to retry instead of hiding silently
+      STATE.settings = data.settings;
+      STATE.students = data.students;
+      STATE.counts = data.counts;
+      applyBranding();
+      renderCounts();
+
+      document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
+      setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 250);
+    } catch (err) {
+      document.getElementById('welcome-status').textContent = 'Failed to load database. Check your Apps Script URL or refresh.';
+    }
   }
-}
 
-async function submitRegistration() {
-  if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
-  if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
+  async function submitRegistration() {
+    if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
+    if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
 
-  const payload = {
-    studentCode: STATE.selectedStudent.id,
-    studentName: STATE.selectedStudent.n,
-    className: STATE.selectedStudent.c,
-    section: STATE.selectedStudent.s,
-    rollNo: STATE.selectedStudent.r,
-    dob: document.getElementById('f-dob').value,
-    gender: document.getElementById('f-gender').value,
-    category: STATE.selectedCategory,
-    games: STATE.selectedGames,
-    fatherName: STATE.selectedStudent.f,
-    contactNo: STATE.selectedStudent.p,
-    teacherName: 'Teacher'
-  };
+    const payload = {
+      studentCode: STATE.selectedStudent.id,
+      studentName: STATE.selectedStudent.n,
+      className: STATE.selectedStudent.c,
+      section: STATE.selectedStudent.s,
+      rollNo: STATE.selectedStudent.r,
+      dob: document.getElementById('f-dob').value,
+      gender: document.getElementById('f-gender').value,
+      category: STATE.selectedCategory,
+      games: STATE.selectedGames,
+      fatherName: STATE.selectedStudent.f,
+      contactNo: STATE.selectedStudent.p,
+      teacherName: 'Teacher'
+    };
 
-  // Show the Bengali warning overlay & block double-clicks
-  const loader = document.getElementById('submit-loader');
-  loader.classList.remove('hidden');
+    // Show Bengali warning overlay until Chest Number is generated
+    const loader = document.getElementById('submit-loader');
+    loader.classList.remove('hidden');
 
-  try {
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
-    const data = await res.json();
-    loader.classList.add('hidden');
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
+      const data = await res.json();
+      loader.classList.add('hidden');
 
-    if (!data.ok) return alert(data.error);
-    const rec = data.record;
-    STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
-    renderCounts();
+      if (!data.ok) return alert(data.error);
+      const rec = data.record;
+      STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
+      STATE.registrations.push(rec);
+      renderCounts();
 
-    const catColor = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
-    document.getElementById('m-chest').style.color = catColor;
-    document.getElementById('m-chest').textContent = rec.chestNo;
-    document.getElementById('m-cat').textContent = `${rec.category} — ${rec.studentName}`;
-    document.getElementById('m-details').innerHTML = `
-      <strong>Student Code:</strong> ${rec.studentCode}<br>
-      <strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br>
-      <strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br>
-      <strong>Enrolled Games:</strong> ${rec.games.join(', ')}
-    `;
-    document.getElementById('confirm-modal').classList.remove('hidden');
-  } catch (err) {
-    loader.classList.add('hidden');
-    alert('Network error: ' + err.message);
+      const catColor = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
+      document.getElementById('m-chest').style.color = catColor;
+      document.getElementById('m-chest').textContent = rec.chestNo;
+      document.getElementById('m-cat').textContent = `${getCategoryFullName(rec.category)} — ${rec.studentName}`;
+      document.getElementById('m-details').innerHTML = `
+        <strong>Student Code:</strong> ${rec.studentCode}<br>
+        <strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br>
+        <strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br>
+        <strong>Enrolled Games:</strong> ${rec.games.join(', ')}
+      `;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    } catch (err) {
+      loader.classList.add('hidden');
+      alert('Network error: ' + err.message);
+    }
   }
-}
-  
 
   function closeModal() {
     document.getElementById('confirm-modal').classList.add('hidden');
@@ -544,7 +676,7 @@ async function submitRegistration() {
       const r = s.dobRanges[c] || { min: '', max: '', color: '#0f172a' };
       const gs = (s.games[c] || []).join(', ');
       return `<div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:10px; background:#f8fafc;">
-        <strong>${c}</strong>
+        <strong>${getCategoryFullName(c)}</strong>
         <div class="grid-3" style="margin-top:6px;">
           <div><label>DOB Min</label><input id="dob-min-${c}" type="date" value="${r.min}" /></div>
           <div><label>DOB Max</label><input id="dob-max-${c}" type="date" value="${r.max}" /></div>
@@ -576,6 +708,7 @@ async function submitRegistration() {
     if (!data.ok) return alert(data.error);
     STATE.settings = data.settings;
     applyBranding();
+    renderCounts();
     populateExportGames();
     alert('Settings saved successfully!');
   }
@@ -583,7 +716,13 @@ async function submitRegistration() {
   async function loadRegistrations() {
     const res = await fetch(`${API_URL}?action=getAllRegistrations`);
     const data = await res.json();
-    if (data.ok) STATE.registrations = data.registrations;
+    if (data.ok) {
+      STATE.registrations = data.registrations;
+      CATS.forEach(c => {
+        STATE.counts[c] = STATE.registrations.filter(r => r.category === c).length;
+      });
+      renderCounts();
+    }
   }
 
   function populateExportGames() {
@@ -604,7 +743,22 @@ async function submitRegistration() {
     ).sort((a, b) => a.chestNo - b.chestNo);
   }
 
+  function addPdfPageNumbers(doc) {
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      const pw = doc.internal.pageSize.getWidth();
+      const ph = doc.internal.pageSize.getHeight();
+      doc.text(`Page ${i} of ${pageCount}`, pw - 14, ph - 6, { align: 'right' });
+    }
+  }
+
   function exportEventExcel() {
+    const cat = document.getElementById('exp-cat').value;
+    const game = document.getElementById('exp-game').value;
+    const catLabel = cat === 'ALL' ? 'All Categories' : getCategoryFullName(cat);
     const rows = getFilteredRegs().map((r, i) => ({
       'SL': i + 1,
       'Chest No': r.chestNo,
@@ -612,7 +766,7 @@ async function submitRegistration() {
       'Class': r.className,
       'Sec': r.section,
       'Roll': r.rollNo,
-      'Category': r.category,
+      'Category': getCategoryFullName(r.category),
       'Games': r.games.join(', '),
       'Attempt/Perf 1': '',
       'Attempt/Perf 2': '',
@@ -622,7 +776,7 @@ async function submitRegistration() {
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Event List');
-    XLSX.writeFile(wb, `Sports27_${document.getElementById('exp-cat').value}_${document.getElementById('exp-game').value}.xlsx`);
+    XLSX.writeFile(wb, `Sports27_${cat}_${game}.xlsx`);
   }
 
   function exportEventPDF() {
@@ -630,10 +784,12 @@ async function submitRegistration() {
     const doc = new jsPDF('landscape');
     const cat = document.getElementById('exp-cat').value;
     const game = document.getElementById('exp-game').value;
+    const catLabel = cat === 'ALL' ? 'All Categories' : getCategoryFullName(cat);
+
     doc.setFontSize(14);
     doc.text(`${STATE.settings.schoolName} - ${STATE.settings.caption}`, 14, 14);
     doc.setFontSize(11);
-    doc.text(`Event List | Category: ${cat} | Game: ${game}`, 14, 21);
+    doc.text(`Category: ${catLabel} | Event: ${game === 'ALL' ? 'All Events' : game}`, 14, 21);
 
     const body = getFilteredRegs().map((r, i) => [
       i + 1, r.chestNo, r.studentName, `${r.className}-${r.section} (${r.rollNo})`, r.category, r.games.join(', '), '', '', '', ''
@@ -641,9 +797,115 @@ async function submitRegistration() {
     doc.autoTable({
       startY: 26,
       head: [['SL', 'Chest No', 'Student Name', 'Class-Sec (Roll)', 'Cat', 'Games', 'Perf 1', 'Perf 2', 'Perf 3', 'Position']],
-      body
+      body,
+      margin: { bottom: 14 }
     });
+    addPdfPageNumbers(doc);
     doc.save(`Sports27_${cat}_${game}.pdf`);
+  }
+
+  // MASTER EXPORT: ALL CATEGORY-WISE & EVENT-WISE (EXCEL)
+  function exportAllExcel() {
+    if (!STATE.registrations.length) return alert('No registrations found to export.');
+    const wb = XLSX.utils.book_new();
+
+    const makeRows = (arr) => arr.sort((a, b) => a.chestNo - b.chestNo).map((r, i) => ({
+      'SL': i + 1,
+      'Chest No': r.chestNo,
+      'Student Name': r.studentName,
+      'Class': r.className,
+      'Sec': r.section,
+      'Roll': r.rollNo,
+      'Category': getCategoryFullName(r.category),
+      'Enrolled Games': r.games.join(', '),
+      'Attempt/Perf 1': '',
+      'Attempt/Perf 2': '',
+      'Attempt/Perf 3': '',
+      'Position': ''
+    }));
+
+    const usedNames = new Set();
+    const safeSheetName = (name) => {
+      let clean = name.replace(/[\\/?*\[\]:]/g, '').slice(0, 31).trim() || 'Sheet';
+      let base = clean, k = 1;
+      while (usedNames.has(clean)) {
+        clean = base.slice(0, 28) + '_' + k++;
+      }
+      usedNames.add(clean);
+      return clean;
+    };
+
+    // 1. Category-wise sheets
+    CATS.forEach(cat => {
+      const catRegs = STATE.registrations.filter(r => r.category === cat);
+      if (!catRegs.length) return;
+      const ws = XLSX.utils.json_to_sheet(makeRows(catRegs));
+      XLSX.utils.book_append_sheet(wb, ws, safeSheetName(cat + '_ALL'));
+    });
+
+    // 2. Category + Event-wise sheets
+    CATS.forEach(cat => {
+      const gamesList = (STATE.settings.games && STATE.settings.games[cat]) || [];
+      gamesList.forEach(game => {
+        const gRegs = STATE.registrations.filter(r => r.category === cat && r.games.includes(game));
+        if (!gRegs.length) return;
+        const ws = XLSX.utils.json_to_sheet(makeRows(gRegs));
+        XLSX.utils.book_append_sheet(wb, ws, safeSheetName(`${cat}_${game}`));
+      });
+    });
+
+    XLSX.writeFile(wb, `Sports27_ALL_Category_and_Event_Lists.xlsx`);
+  }
+
+  // MASTER EXPORT: ALL CATEGORY-WISE & EVENT-WISE (PDF WITH PAGE NUMBERS)
+  function exportAllPDF() {
+    if (!STATE.registrations.length) return alert('No registrations found to export.');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape');
+    let firstSection = true;
+
+    const addSection = (titleText, subTitle, rows) => {
+      if (!firstSection) doc.addPage();
+      firstSection = false;
+      doc.setFontSize(14);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${STATE.settings.schoolName} - ${STATE.settings.caption}`, 14, 14);
+      doc.setFontSize(12);
+      doc.text(titleText, 14, 21);
+      doc.setFontSize(10);
+      doc.text(subTitle, 14, 27);
+
+      const body = rows.sort((a, b) => a.chestNo - b.chestNo).map((r, i) => [
+        i + 1, r.chestNo, r.studentName, `${r.className}-${r.section} (${r.rollNo})`, r.games.join(', '), '', '', '', ''
+      ]);
+
+      doc.autoTable({
+        startY: 31,
+        head: [['SL', 'Chest No', 'Student Name', 'Class-Sec (Roll)', 'Enrolled Games', 'Perf 1', 'Perf 2', 'Perf 3', 'Position']],
+        body,
+        margin: { bottom: 14 }
+      });
+    };
+
+    // 1. All Category-wise full lists
+    CATS.forEach(cat => {
+      const catRegs = STATE.registrations.filter(r => r.category === cat);
+      if (!catRegs.length) return;
+      addSection(`Category: ${getCategoryFullName(cat)} — Master List`, `Total Participants: ${catRegs.length}`, catRegs);
+    });
+
+    // 2. All Event-wise lists inside each category
+    CATS.forEach(cat => {
+      const gamesList = (STATE.settings.games && STATE.settings.games[cat]) || [];
+      gamesList.forEach(game => {
+        const gRegs = STATE.registrations.filter(r => r.category === cat && r.games.includes(game));
+        if (!gRegs.length) return;
+        addSection(`Category: ${getCategoryFullName(cat)} | Event: ${game}`, `Total Participants: ${gRegs.length}`, gRegs);
+      });
+    });
+
+    addPdfPageNumbers(doc);
+    doc.save(`Sports27_ALL_Category_and_Event_Lists.pdf`);
   }
 
   function printChestNumbers() {
@@ -664,7 +926,7 @@ async function submitRegistration() {
             ${logo ? `<img src="${logo}" />` : ''}
             <div>
               <div style="font-size:15pt;font-weight:900;color:${color};">${school}</div>
-              <div style="font-size:11pt;font-weight:700;">${caption} — ${cat}</div>
+              <div style="font-size:11pt;font-weight:700;">${caption} — ${getCategoryFullName(cat)}</div>
             </div>
           </div>
           <div class="chest-number-print" style="color:${color};">${r.chestNo}</div>
