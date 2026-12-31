@@ -868,12 +868,30 @@
     if (mode === 'bn') {
       segs.push({ text: `${bnCat}, ${bnEvent} প্রতিযোগিতার ফলাফল।`, lang: 'bn-IN', rate: 0.90, pitch: 1.05 });
 
+   const toTitleCase = (str) =>
+        String(str || '')
+          .toLowerCase()
+          .replace(/\b\w/g, ch => ch.toUpperCase());
+
       const addBnWinner = (chest, rawName, posLabel) => {
         if (!chest) return;
         const w = parseWinner(chest, rawName);
         const clsPhrase = toBengaliClassPhrase(w.cls);
+        const cleanName = toTitleCase(w.name);
+
+        // 1. Bengali intro + position + class
         segs.push({
-          text: `${posLabel} হয়েছে ${clsPhrase} ${w.name}, চেস্ট নাম্বার ${chest}।`,
+          text: `${posLabel} হয়েছে ${clsPhrase}`,
+          lang: 'bn-IN', rate: 0.89, pitch: 1.05
+        });
+        // 2. Student name spoken in English (Title Case) so it pronounces instead of spelling!
+        segs.push({
+          text: cleanName,
+          lang: 'en-IN', rate: 0.90, pitch: 1.04
+        });
+        // 3. Chest number in Bengali
+        segs.push({
+          text: `চেস্ট নাম্বার ${chest}।`,
           lang: 'bn-IN', rate: 0.89, pitch: 1.05
         });
       };
