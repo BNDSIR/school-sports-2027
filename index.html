@@ -215,6 +215,28 @@
     }
     #submit-loader p { margin: 0; font-size: 1.15rem; font-weight: 800; color: #92400e; line-height: 1.6; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Live Result Notification Toast */
+#result-toast {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  left: 16px;
+  max-width: 420px;
+  margin-left: auto;
+  z-index: 9997;
+  background: linear-gradient(135deg, #065f46, #047857);
+  color: #fff;
+  border: 2px solid #34d399;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+  animation: slideInToast 0.35s ease;
+}
+@keyframes slideInToast {
+  from { transform: translateY(-20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
   </style>
 </head>
 <body>
@@ -638,6 +660,25 @@
 
   <!-- Hidden Print Container -->
   <div id="print-area"></div>
+      <!-- Live Result Notification Toast -->
+<div id="result-toast" class="hidden">
+  <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+    <div>
+      <div style="font-size:0.78rem; font-weight:800; color:#a7f3d0; letter-spacing:0.5px;">
+        🔔 NEW RESULT PUBLISHED!
+      </div>
+      <div id="toast-title" style="font-size:1rem; font-weight:900; margin-top:2px;"></div>
+      <div id="toast-body" style="font-size:0.86rem; margin-top:4px; line-height:1.45;"></div>
+    </div>
+    <button onclick="document.getElementById('result-toast').classList.add('hidden')"
+      style="background:none; border:none; color:#fff; font-size:1.1rem; font-weight:900; cursor:pointer;">✖</button>
+  </div>
+  <div style="display:flex; gap:8px; margin-top:10px;">
+    <button id="toast-announce-btn" class="btn btn-warning btn-sm" style="flex:1;">🔊 Announce Now</button>
+    <button onclick="openLiveView(); document.getElementById('result-toast').classList.add('hidden');"
+      class="btn btn-outline btn-sm" style="flex:1; color:#0f172a;">📺 View Live Board</button>
+  </div>
+</div>
 <!-- Export Lists Print Preview Modal -->
 <div id="list-preview-modal" class="modal-bg hidden">
   <div class="modal modal-wide" style="max-width:960px; background:#e2e8f0;">
@@ -1815,6 +1856,105 @@
   function closeListPreview() {
     document.getElementById('list-preview-modal').classList.add('hidden');
   }
+
+  let LAST_NOTIFIED_STAMP = '';
+
+  function findLatestResultEntry(resultsObj) {
+    const entries = Object.entries(resultsObj || {});
+    if (!entries.length) return null;
+    // Sort by updatedAt timestamp descending
+    entries.sort((a, b) => new Date(b[1].updatedAt || 0) - new Date(a[1].updatedAt || 0));
+    const [key, rec] = entries[0];
+    return rec && rec.c1 ? { key, rec, stamp: `${key}|${rec.updatedAt || ''}` } : null;
+  }
+
+  function playNotifyChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch (_) {}
+  }
+
+  function showLatestResultNotification(entry) {
+    const [cat, game] = entry.key.split('||');
+    const r = entry.rec;
+    const title = `${getCategoryFullName(cat)} — ${game}`;
+    const body =
+      `🥇 1st: Chest ${r.c1}${r.n1 ? ` (${r.n1})` : ''}` +
+      (r.c2 ? `\n🥈 2nd: Chest ${r.c2}${r.n2 ? ` (${r.n2})` : ''}` : '') +
+      (r.c3 ? `\n🥉 3rd: Chest ${r.c3}${r.n3 ? ` (${r.n3})` : ''}` : '');
+
+    // 1. Show in-app toast banner
+    document.getElementById('toast-title').textContent = title;
+    document.getElementById('toast-body').innerHTML = body.replace(/\n/g, '<br>');
+    document.getElementById('toast-announce-btn').onclick = () => announceEventResult(entry.key);
+    document.getElementById('result-toast').classList.remove('hidden');
+    playNotifyChime();
+
+    // 2. Auto-hide toast after 12 seconds
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+      document.getElementById('result-toast').classList.add('hidden');
+    }, 12000);
+
+    // 3. Browser / Phone Notification (if permission granted)
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(`🏆 New Result: ${title}`, {
+          body: body,
+          icon: toDirectImageUrl(STATE.settings.logoUrl || '')
+        });
+      } catch (_) {}
+    }
+  }
+
+  async function checkForNewResults() {
+    try {
+      const res = await fetch(`${API_URL}?action=getSettings`);
+      const data = await res.json();
+      if (!data.ok || !data.settings) return;
+
+      const latest = findLatestResultEntry(data.settings.results);
+      if (!latest) return;
+
+      // On first load, just record the latest timestamp silently
+      if (!LAST_NOTIFIED_STAMP) {
+        LAST_NOTIFIED_STAMP = latest.stamp;
+        return;
+      }
+
+      // If a newer result appeared, notify everyone!
+      if (latest.stamp !== LAST_NOTIFIED_STAMP) {
+        LAST_NOTIFIED_STAMP = latest.stamp;
+        STATE.settings = data.settings;
+        applyBranding();
+        if (!document.getElementById('view-live').classList.contains('hidden')) {
+          refreshLiveBoard();
+        }
+        showLatestResultNotification(latest);
+      }
+    } catch (_) {}
+  }
+
+  // Ask notification permission softly after first click anywhere
+  document.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }, { once: true });
+
+  // Poll Google Sheets every 20 seconds for newly published results
+  setInterval(checkForNewResults, 20000);
 </script>
 </body>
 </html>
