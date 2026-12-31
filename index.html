@@ -513,6 +513,7 @@
             </select>
           </div>
           <button class="btn btn-dark" onclick="printChestNumbers()">🖨️ Print A4 Chest Numbers (2 per page)</button>
+       <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
         </div>
       </div>
     </section>
@@ -1534,6 +1535,140 @@
   }
 
   initApp();
+
+
+  async function loadImageAsDataUrl(url) {
+    if (!url) return null;
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      const blob = await res.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '#0f172a').replace('#', '');
+    const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  async function downloadChestNumbersPDF() {
+    if (!STATE.registrations.length) await loadRegistrations();
+    const cat = document.getElementById('print-cat').value;
+
+    const regs = STATE.registrations
+      .filter(r => cat === 'ALL' || r.category === cat)
+      .sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
+
+    if (!regs.length) {
+      return alert(`No registrations found for ${cat === 'ALL' ? 'any category' : cat}.`);
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }); // 210 x 297 mm
+    const pageW = 210;
+    const marginX = 10;
+    const cardW = pageW - marginX * 2; // 190 mm
+    const cardH = 128;                 // 2 cards x 128mm = 256mm, leaving generous center gap
+    const topY1 = 10;                  // Top card Y start
+    const cutY = 148.5;                // Exact middle of A4 (297 / 2)
+    const topY2 = 159;                 // Bottom card Y start (21mm gap between borders!)
+
+    const school = STATE.settings.schoolName || 'PATKABARI HIGH SCHOOL (H.S)';
+    const caption = STATE.settings.caption || 'Annual School Sports 2027';
+    const logoDataUrl = await loadImageAsDataUrl(STATE.settings.logoUrl || '');
+
+    const drawCard = (r, startY) => {
+      const catHex = STATE.settings.dobRanges?.[r.category]?.color || '#0f172a';
+      const { r: cr, g: cg, b: cb } = hexToRgb(catHex);
+
+      // Outer colored border
+      doc.setDrawColor(cr, cg, cb);
+      doc.setLineWidth(1.4);
+      doc.roundedRect(marginX, startY, cardW, cardH, 4, 4, 'S');
+
+      // Header band (Logo + School Name + Caption)
+      if (logoDataUrl) {
+        try {
+          doc.addImage(logoDataUrl, 'PNG', marginX + 6, startY + 5, 18, 18);
+        } catch (_) {}
+      }
+      doc.setTextColor(cr, cg, cb);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(17);
+      doc.text(school, pageW / 2, startY + 13, { align: 'center' });
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(11);
+      doc.text(`${caption}  |  ${getCategoryFullName(r.category)}`, pageW / 2, startY + 21, { align: 'center' });
+
+      // Divider under header
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.4);
+      doc.line(marginX + 6, startY + 26, marginX + cardW - 6, startY + 26);
+
+      // MAXIMUM-SIZE CHEST NUMBER
+      const chestStr = String(r.chestNo);
+      const bigFontSize = chestStr.length <= 2 ? 195 : chestStr.length === 3 ? 175 : 135;
+      doc.setTextColor(cr, cg, cb);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(bigFontSize);
+      doc.text(chestStr, pageW / 2, startY + 86, { align: 'center' });
+
+      // Divider above footer
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.4);
+      doc.line(marginX + 6, startY + 99, marginX + cardW - 6, startY + 99);
+
+      // Student Details & Registered Events at bottom
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${r.studentName}  |  Class ${r.className}-${r.section} (Roll ${r.rollNo})`, pageW / 2, startY + 107, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Student Code: ${r.studentCode}   |   DOB: ${r.dob}   |   Category: ${r.category}`, pageW / 2, startY + 114, { align: 'center' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(cr, cg, cb);
+      const gamesText = `Events: ${(r.games || []).join(' • ')}`;
+      doc.text(gamesText, pageW / 2, startY + 122, { align: 'center', maxWidth: cardW - 14 });
+    };
+
+    for (let i = 0; i < regs.length; i += 2) {
+      if (i > 0) doc.addPage();
+
+      // Card 1 (Top)
+      drawCard(regs[i], topY1);
+
+      // Dotted Cut Line in exact middle of A4
+      doc.setDrawColor(100, 116, 139);
+      doc.setLineWidth(0.5);
+      doc.setLineDashPattern([3, 2.5], 0);
+      doc.line(4, cutY, pageW - 4, cutY);
+      doc.setLineDashPattern([], 0); // reset solid line
+      doc.setTextColor(100, 116, 139);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text('✂  CUT HERE  ✂', pageW / 2, cutY - 1.5, { align: 'center' });
+
+      // Card 2 (Bottom) if present
+      if (regs[i + 1]) {
+        drawCard(regs[i + 1], topY2);
+      }
+    }
+
+    doc.save(`ChestNumbers_${cat}_Sports2027.pdf`);
+  }
 </script>
 </body>
 </html>
