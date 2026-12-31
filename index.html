@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Sports 2027 Registration</title>
+  <!-- Fast CDN libraries for Excel & PDF Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Welcome GIF Splash */
+    #welcome-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 20px;
+      transition: opacity 0.4s ease;
+    }
+    #welcome-screen.hide { opacity: 0; pointer-events: none; }
+    #welcome-screen img { max-width: 240px; width: 70%; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: #fff; border-radius: var(--radius); padding: 16px;
+      display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.18);
+    }
+    header img { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 12px; padding: 4px; }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 2px 0 0; opacity: 0.9; font-size: 0.9rem; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+
+    .big-home-btn {
+      width: 100%; padding: 22px 16px; font-size: 1.25rem; font-weight: 800;
+      border: none; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(135deg, #16a34a, #15803d); color: #fff;
+      box-shadow: 0 8px 20px rgba(22,163,74,0.3); margin-bottom: 12px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 16px; border: none; border-radius: 10px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 8px 12px; font-size: 0.85rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 0.95rem; background: #fff;
+    }
+    .hidden { display: none !important; }
+
+    .search-results { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
+    .student-item {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .student-item:hover { background: #eff6ff; }
+
+    .category-overlay {
+      padding: 14px; border-radius: 12px; color: #fff; text-align: center;
+      font-weight: 800; font-size: 1.15rem; margin: 12px 0;
+    }
+    .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+    .game-chip {
+      border: 2px solid #cbd5e1; border-radius: 10px; padding: 10px;
+      cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600;
+    }
+    .game-chip.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
+
+    /* Modal for Huge Chest No */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal {
+      background: #fff; border-radius: 18px; max-width: 440px; width: 100%;
+      padding: 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .huge-chest {
+      font-size: 4.5rem; font-weight: 900; line-height: 1; margin: 10px 0;
+      letter-spacing: 2px;
+    }
+
+    /* A4 2-up Chest Number Printing */
+    #print-area { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+      @page { size: A4 portrait; margin: 8mm; }
+      .a4-page { page-break-after: always; display: flex; flex-direction: column; gap: 8mm; height: 280mm; }
+      .chest-card {
+        flex: 1; border: 3px solid #000; border-radius: 12px; padding: 10mm;
+        display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+      }
+      .chest-header { display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; }
+      .chest-header img { width: 52px; height: 52px; object-fit: contain; }
+      .chest-number-print { font-size: 130pt; font-weight: 900; line-height: 1; margin: 4mm 0; }
+      .chest-footer { font-size: 11pt; border-top: 2px solid #cbd5e1; padding-top: 6px; line-height: 1.4; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Welcome GIF Splash Screen -->
+  <div id="welcome-screen">
+    <img id="welcome-gif" src="" alt="Welcome" />
+    <h1 id="welcome-title">School Sports 2027</h1>
+    <p id="welcome-status">Loading student database...</p>
+  </div>
+
+  <div class="container">
+    <header>
+      <img id="hdr-logo" src="" alt="Logo" />
+      <div style="flex:1">
+        <h1 id="hdr-school">PATKABARI HIGH SCHOOL (H.S)</h1>
+        <p id="hdr-caption">Annual School Sports 2027</p>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="showView('home')">Home</button>
+    </header>
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="card">
+      <button class="big-home-btn" onclick="showView('register')">
+        🏃‍♂️ OPEN TEACHER REGISTRATION
+      </button>
+      <div class="grid-3" id="home-counts"></div>
+      <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-dark" onclick="openAdminLogin()">⚙️ Admin Section</button>
+      </div>
+    </section>
+
+    <!-- TEACHER REGISTRATION VIEW -->
+    <section id="view-register" class="card hidden">
+      <h2 style="margin-top:0">Participant Registration</h2>
+      <label>Quick Search Student (ID, Name, Roll No, or Class)</label>
+      <input id="search-input" type="text" placeholder="Type name, student code, roll, or class (e.g. V, 6137, ABDUR)..." oninput="filterStudents()" />
+      <div id="search-results" class="search-results hidden"></div>
+
+      <div id="student-form" class="hidden" style="margin-top:14px;">
+        <div class="grid-2" style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+          <div><strong>Name:</strong> <span id="f-name"></span></div>
+          <div><strong>Student Code:</strong> <span id="f-code"></span></div>
+          <div><strong>Class / Sec / Roll:</strong> <span id="f-csr"></span></div>
+          <div><strong>Father:</strong> <span id="f-father"></span></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label>Date of Birth</label>
+            <input id="f-dob" type="date" onchange="detectCategory()" />
+          </div>
+          <div>
+            <label>Gender</label>
+            <select id="f-gender" onchange="detectCategory()">
+              <option value="">-- Select Gender --</option>
+              <option value="Boy">Boy (Male)</option>
+              <option value="Girl">Girl (Female)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cat-overlay" class="category-overlay hidden"></div>
+
+        <div id="games-section" class="hidden">
+          <label>Select Games (<span id="games-limit-note"></span>)</label>
+          <div id="games-grid" class="games-grid"></div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" style="width:100%; padding:14px; font-size:1.1rem;" onclick="submitRegistration()">
+              ✅ SUBMIT & GENERATE CHEST NO
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0">Admin Control Panel</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadRegistrations()">🔄 Refresh Data</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:14px 0;">
+      <h3>1. General Settings (Logo, Caption, Limits)</h3>
+      <div class="grid-2">
+        <div><label>School Name</label><input id="adm-school" /></div>
+        <div><label>Caption (shown on Chest No)</label><input id="adm-caption" /></div>
+        <div><label>School Logo URL</label><input id="adm-logo" /></div>
+        <div><label>Welcome Animation GIF URL</label><input id="adm-gif" /></div>
+        <div><label>Max Games per Student</label><input id="adm-max-games" type="number" min="1" max="10" /></div>
+        <div><label>Starting Chest Number</label><input id="adm-chest-start" type="number" min="1" /></div>
+        <div><label>Admin PIN</label><input id="adm-pin" type="text" /></div>
+      </div>
+
+      <h3 style="margin-top:18px;">2. Category DOB Ranges, Print Colors & Games</h3>
+      <div id="adm-categories"></div>
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveAdminSettings()">💾 Save All Settings</button>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
+      <h3>3. Export Event-Wise Lists (PDF & Excel)</h3>
+      <div class="grid-2">
+        <div>
+          <label>Filter Category</label>
+          <select id="exp-cat" onchange="populateExportGames()">
+            <option value="ALL">All Categories</option>
+            <option value="SJB">SJB</option><option value="JB">JB</option><option value="SB">SB</option>
+            <option value="SJG">SJG</option><option value="JG">JG</option><option value="SG">SG</option>
+          </select>
+        </div>
+        <div>
+          <label>Filter Event / Game</label>
+          <select id="exp-game"><option value="ALL">All Events</option></select>
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="exportEventExcel()">📊 Export Excel (.xlsx)</button>
+        <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export PDF</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
+      <h3>4. Print Category-Wise Chest Numbers (2 per A4)</h3>
+      <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+        <div style="min-width:200px;">
+          <label>Select Category to Print</label>
+          <select id="print-cat">
+            <option value="SJB">Sub Junior Boys (SJB)</option>
+            <option value="JB">Junior Boys (JB)</option>
+            <option value="SB">Senior Boys (SB)</option>
+            <option value="SJG">Sub Junior Girls (SJG)</option>
+            <option value="JG">Junior Girls (JG)</option>
+            <option value="SG">Senior Girls (SG)</option>
+          </select>
+        </div>
+        <button class="btn btn-dark" onclick="printChestNumbers()">🖨️ Print A4 Chest Numbers (2 per page)</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div style="font-weight:700; color:#16a34a;">✅ REGISTRATION SUCCESSFUL</div>
+      <div class="huge-chest" id="m-chest">101</div>
+      <div id="m-cat" style="font-weight:800; margin-bottom:10px;"></div>
+      <div id="m-details" style="text-align:left; font-size:0.9rem; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #e2e8f0;"></div>
+      <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="closeModal()">Register Next Student</button>
+    </div>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="print-area"></div>
+
+<script>
+  // ⬇️ PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE ⬇️
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz6KgP20ICR3mmtCimB2sszQSiynXmzhrp8eUcIECYmnSOnzOm6Ens59zdlUe-2ba04/exec';
+
+  const CATS = ['SJB', 'JB', 'SB', 'SJG', 'JG', 'SG'];
+  let STATE = { settings: {}, students: [], registrations: [], counts: {}, selectedStudent: null, selectedCategory: '', selectedGames: [] };
+
+  async function initApp() {
+    try {
+      const res = await fetch(`${API_URL}?action=init`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      STATE.settings = data.settings;
+      STATE.students = data.students;
+      STATE.counts = data.counts;
+      applyBranding();
+      renderCounts();
+      document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
+    } catch (err) {
+      document.getElementById('welcome-status').textContent = 'Connect your Apps Script URL in index.html';
+    } finally {
+      setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 1400);
+    }
+  }
+
+  function applyBranding() {
+    const s = STATE.settings;
+    document.getElementById('hdr-school').textContent = s.schoolName || 'School Sports 2027';
+    document.getElementById('hdr-caption').textContent = s.caption || '';
+    document.getElementById('hdr-logo').src = s.logoUrl || '';
+    document.getElementById('welcome-gif').src = s.welcomeGifUrl || 'https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif';
+    document.getElementById('welcome-title').textContent = s.caption || 'School Sports 2027';
+  }
+
+  function renderCounts() {
+    const el = document.getElementById('home-counts');
+    el.innerHTML = CATS.map(c => {
+      const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[c]?.color) || '#0f172a';
+      return `<div style="background:${col}; color:#fff; border-radius:12px; padding:12px; text-align:center;">
+        <div style="font-size:0.85rem; opacity:0.9;">${c}</div>
+        <div style="font-size:1.6rem; font-weight:900;">${STATE.counts[c] || 0}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function showView(id) {
+    ['home', 'register', 'admin'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== id));
+    if (id === 'register') document.getElementById('search-input').focus();
+  }
+
+  function filterStudents() {
+    const q = document.getElementById('search-input').value.trim().toLowerCase();
+    const box = document.getElementById('search-results');
+    if (q.length < 1) { box.classList.add('hidden'); return; }
+    const hits = STATE.students.filter(st =>
+      st.n.toLowerCase().includes(q) || st.id.toLowerCase().includes(q) ||
+      st.r.toLowerCase() === q || st.c.toLowerCase() === q
+    ).slice(0, 30);
+
+    box.classList.remove('hidden');
+    if (!hits.length) { box.innerHTML = '<div style="padding:10px;color:#64748b;">No students found.</div>'; return; }
+    box.innerHTML = hits.map((st, idx) => `
+      <div class="student-item" onclick='selectStudent(${JSON.stringify(st).replace(/'/g, "&apos;")})'>
+        <div><strong>${st.n}</strong><br><small>Code: ${st.id} | Class ${st.c}-${st.s} | Roll ${st.r}</small></div>
+        <small>${st.d || ''}</small>
+      </div>
+    `).join('');
+  }
+
+  function selectStudent(st) {
+    STATE.selectedStudent = st;
+    STATE.selectedGames = [];
+    document.getElementById('search-results').classList.add('hidden');
+    document.getElementById('student-form').classList.remove('hidden');
+    document.getElementById('f-name').textContent = st.n;
+    document.getElementById('f-code').textContent = st.id;
+    document.getElementById('f-csr').textContent = `${st.c} - ${st.s} / Roll ${st.r}`;
+    document.getElementById('f-father').textContent = st.f;
+    document.getElementById('f-dob').value = st.d || '';
+    document.getElementById('f-gender').value = '';
+    document.getElementById('cat-overlay').classList.add('hidden');
+    document.getElementById('games-section').classList.add('hidden');
+  }
+
+  function detectCategory() {
+    const dob = document.getElementById('f-dob').value;
+    const gender = document.getElementById('f-gender').value;
+    const overlay = document.getElementById('cat-overlay');
+    const gamesSec = document.getElementById('games-section');
+    if (!dob || !gender) { overlay.classList.add('hidden'); gamesSec.classList.add('hidden'); return; }
+
+    const pool = gender === 'Boy' ? ['SJB', 'JB', 'SB'] : ['SJG', 'JG', 'SG'];
+    const matched = pool.find(cat => {
+      const r = STATE.settings.dobRanges[cat];
+      return r && dob >= r.min && dob <= r.max;
+    });
+
+    if (!matched) {
+      STATE.selectedCategory = '';
+      overlay.style.background = '#dc2626';
+      overlay.textContent = '⚠️ DOB is outside all configured category ranges!';
+      overlay.classList.remove('hidden');
+      gamesSec.classList.add('hidden');
+      return;
+    }
+
+    STATE.selectedCategory = matched;
+    const info = STATE.settings.dobRanges[matched];
+    overlay.style.background = info.color || '#1e3a8a';
+    overlay.textContent = `Eligible Category: ${info.label || matched}`;
+    overlay.classList.remove('hidden');
+    renderGames(matched);
+    gamesSec.classList.remove('hidden');
+  }
+
+  function renderGames(cat) {
+    const maxG = Number(STATE.settings.maxGames || 3);
+    document.getElementById('games-limit-note').textContent = `Max ${maxG} games allowed`;
+    const list = (STATE.settings.games && STATE.settings.games[cat]) || [];
+    STATE.selectedGames = [];
+    const grid = document.getElementById('games-grid');
+    grid.innerHTML = list.map(g => `
+      <div class="game-chip" onclick="toggleGame(this, '${g.replace(/'/g, "\\'")}')">
+        <span>⬜</span> <span>${g}</span>
+      </div>
+    `).join('');
+  }
+
+  function toggleGame(el, game) {
+    const maxG = Number(STATE.settings.maxGames || 3);
+    const idx = STATE.selectedGames.indexOf(game);
+    if (idx > -1) {
+      STATE.selectedGames.splice(idx, 1);
+      el.classList.remove('selected');
+      el.firstElementChild.textContent = '⬜';
+    } else {
+      if (STATE.selectedGames.length >= maxG) {
+        alert(`You can select at most ${maxG} games for this student.`);
+        return;
+      }
+      STATE.selectedGames.push(game);
+      el.classList.add('selected');
+      el.firstElementChild.textContent = '✅';
+    }
+  }
+
+  async function submitRegistration() {
+    if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
+    if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
+    const payload = {
+      studentCode: STATE.selectedStudent.id,
+      studentName: STATE.selectedStudent.n,
+      className: STATE.selectedStudent.c,
+      section: STATE.selectedStudent.s,
+      rollNo: STATE.selectedStudent.r,
+      dob: document.getElementById('f-dob').value,
+      gender: document.getElementById('f-gender').value,
+      category: STATE.selectedCategory,
+      games: STATE.selectedGames,
+      fatherName: STATE.selectedStudent.f,
+      contactNo: STATE.selectedStudent.p,
+      teacherName: 'Teacher'
+    };
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
+      const data = await res.json();
+      if (!data.ok) return alert(data.error);
+      const rec = data.record;
+      STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
+      renderCounts();
+
+      const catColor = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
+      document.getElementById('m-chest').style.color = catColor;
+      document.getElementById('m-chest').textContent = rec.chestNo;
+      document.getElementById('m-cat').textContent = `${rec.category} — ${rec.studentName}`;
+      document.getElementById('m-details').innerHTML = `
+        <strong>Student Code:</strong> ${rec.studentCode}<br>
+        <strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br>
+        <strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br>
+        <strong>Enrolled Games:</strong> ${rec.games.join(', ')}
+      `;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    } catch (err) {
+      alert('Network error: ' + err.message);
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    document.getElementById('search-input').value = '';
+    document.getElementById('student-form').classList.add('hidden');
+    document.getElementById('search-input').focus();
+  }
+
+  // ADMIN SECTION
+  function openAdminLogin() {
+    const pin = prompt('Enter Admin PIN (default: 2027):');
+    if (pin !== String(STATE.settings.adminPin || '2027')) return alert('Incorrect PIN!');
+    populateAdminForm();
+    loadRegistrations();
+    showView('admin');
+  }
+
+  function populateAdminForm() {
+    const s = STATE.settings;
+    document.getElementById('adm-school').value = s.schoolName || '';
+    document.getElementById('adm-caption').value = s.caption || '';
+    document.getElementById('adm-logo').value = s.logoUrl || '';
+    document.getElementById('adm-gif').value = s.welcomeGifUrl || '';
+    document.getElementById('adm-max-games').value = s.maxGames || 3;
+    document.getElementById('adm-chest-start').value = s.chestStart || 101;
+    document.getElementById('adm-pin').value = s.adminPin || '2027';
+
+    document.getElementById('adm-categories').innerHTML = CATS.map(c => {
+      const r = s.dobRanges[c] || { min: '', max: '', color: '#0f172a' };
+      const gs = (s.games[c] || []).join(', ');
+      return `<div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:10px; background:#f8fafc;">
+        <strong>${c}</strong>
+        <div class="grid-3" style="margin-top:6px;">
+          <div><label>DOB Min</label><input id="dob-min-${c}" type="date" value="${r.min}" /></div>
+          <div><label>DOB Max</label><input id="dob-max-${c}" type="date" value="${r.max}" /></div>
+          <div><label>Chest Print Color</label><input id="color-${c}" type="color" value="${r.color}" style="height:40px;padding:2px;" /></div>
+        </div>
+        <div style="margin-top:6px;"><label>Games (comma separated)</label><input id="games-${c}" value="${gs}" /></div>
+      </div>`;
+    }).join('');
+    populateExportGames();
+  }
+
+  async function saveAdminSettings() {
+    const s = JSON.parse(JSON.stringify(STATE.settings));
+    s.schoolName = document.getElementById('adm-school').value.trim();
+    s.caption = document.getElementById('adm-caption').value.trim();
+    s.logoUrl = document.getElementById('adm-logo').value.trim();
+    s.welcomeGifUrl = document.getElementById('adm-gif').value.trim();
+    s.maxGames = Number(document.getElementById('adm-max-games').value || 3);
+    s.chestStart = Number(document.getElementById('adm-chest-start').value || 101);
+    s.adminPin = document.getElementById('adm-pin').value.trim() || '2027';
+    CATS.forEach(c => {
+      s.dobRanges[c].min = document.getElementById(`dob-min-${c}`).value;
+      s.dobRanges[c].max = document.getElementById(`dob-max-${c}`).value;
+      s.dobRanges[c].color = document.getElementById(`color-${c}`).value;
+      s.games[c] = document.getElementById(`games-${c}`).value.split(',').map(x => x.trim()).filter(Boolean);
+    });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveSettings', settings: s }) });
+    const data = await res.json();
+    if (!data.ok) return alert(data.error);
+    STATE.settings = data.settings;
+    applyBranding();
+    populateExportGames();
+    alert('Settings saved successfully!');
+  }
+
+  async function loadRegistrations() {
+    const res = await fetch(`${API_URL}?action=getAllRegistrations`);
+    const data = await res.json();
+    if (data.ok) STATE.registrations = data.registrations;
+  }
+
+  function populateExportGames() {
+    const cat = document.getElementById('exp-cat').value;
+    const set = new Set();
+    const listCats = cat === 'ALL' ? CATS : [cat];
+    listCats.forEach(c => ((STATE.settings.games && STATE.settings.games[c]) || []).forEach(g => set.add(g)));
+    document.getElementById('exp-game').innerHTML = '<option value="ALL">All Events</option>' +
+      Array.from(set).map(g => `<option value="${g}">${g}</option>`).join('');
+  }
+
+  function getFilteredRegs() {
+    const cat = document.getElementById('exp-cat').value;
+    const game = document.getElementById('exp-game').value;
+    return STATE.registrations.filter(r =>
+      (cat === 'ALL' || r.category === cat) &&
+      (game === 'ALL' || r.games.includes(game))
+    ).sort((a, b) => a.chestNo - b.chestNo);
+  }
+
+  function exportEventExcel() {
+    const rows = getFilteredRegs().map((r, i) => ({
+      'SL': i + 1,
+      'Chest No': r.chestNo,
+      'Name': r.studentName,
+      'Class': r.className,
+      'Sec': r.section,
+      'Roll': r.rollNo,
+      'Category': r.category,
+      'Games': r.games.join(', '),
+      'Attempt/Perf 1': '',
+      'Attempt/Perf 2': '',
+      'Attempt/Perf 3': '',
+      'Position': ''
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Event List');
+    XLSX.writeFile(wb, `Sports27_${document.getElementById('exp-cat').value}_${document.getElementById('exp-game').value}.xlsx`);
+  }
+
+  function exportEventPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape');
+    const cat = document.getElementById('exp-cat').value;
+    const game = document.getElementById('exp-game').value;
+    doc.setFontSize(14);
+    doc.text(`${STATE.settings.schoolName} - ${STATE.settings.caption}`, 14, 14);
+    doc.setFontSize(11);
+    doc.text(`Event List | Category: ${cat} | Game: ${game}`, 14, 21);
+
+    const body = getFilteredRegs().map((r, i) => [
+      i + 1, r.chestNo, r.studentName, `${r.className}-${r.section} (${r.rollNo})`, r.category, r.games.join(', '), '', '', '', ''
+    ]);
+    doc.autoTable({
+      startY: 26,
+      head: [['SL', 'Chest No', 'Student Name', 'Class-Sec (Roll)', 'Cat', 'Games', 'Perf 1', 'Perf 2', 'Perf 3', 'Position']],
+      body
+    });
+    doc.save(`Sports27_${cat}_${game}.pdf`);
+  }
+
+  function printChestNumbers() {
+    const cat = document.getElementById('print-cat').value;
+    const regs = STATE.registrations.filter(r => r.category === cat).sort((a, b) => a.chestNo - b.chestNo);
+    if (!regs.length) return alert(`No registrations found in ${cat}.`);
+    const color = STATE.settings.dobRanges[cat]?.color || '#0f172a';
+    const logo = STATE.settings.logoUrl || '';
+    const school = STATE.settings.schoolName || '';
+    const caption = STATE.settings.caption || '';
+
+    let html = '';
+    for (let i = 0; i < regs.length; i += 2) {
+      const pair = regs.slice(i, i + 2);
+      html += `<div class="a4-page">` + pair.map(r => `
+        <div class="chest-card" style="border-color:${color};">
+          <div class="chest-header">
+            ${logo ? `<img src="${logo}" />` : ''}
+            <div>
+              <div style="font-size:15pt;font-weight:900;color:${color};">${school}</div>
+              <div style="font-size:11pt;font-weight:700;">${caption} — ${cat}</div>
+            </div>
+          </div>
+          <div class="chest-number-print" style="color:${color};">${r.chestNo}</div>
+          <div class="chest-footer">
+            <strong>${r.studentName}</strong> | Code: ${r.studentCode} | Class ${r.className}-${r.section} Roll ${r.rollNo} | DOB: ${r.dob}<br>
+            <strong>Games:</strong> ${r.games.join(' • ')}
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+    document.getElementById('print-area').innerHTML = html;
+    setTimeout(() => window.print(), 300);
+  }
+
+  initApp();
+</script>
+</body>
+</html>
