@@ -278,6 +278,10 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="stopAnnouncement()">🔇 Stop Voice</button>
+          <select id="announce-lang" style="width:auto; padding:6px 10px; font-size:0.84rem; font-weight:700;">
+  <option value="bn">🔊 বাংলা ঘোষণা (Bengali)</option>
+  <option value="en">🔊 English Announcement</option>
+</select>
           <button class="btn btn-warning btn-sm" onclick="openInchargeResultModal()">+ Upload Result (PIN)</button>
           <button class="btn btn-outline btn-sm" onclick="refreshLiveBoard()">🔄 Refresh</button>
         </div>
@@ -430,6 +434,7 @@
                 <th>Time (optional)</th>
                 <th>Assigned Teacher</th>
                 <th>In-Charge Password</th>
+                <th>Bengali Event Name (ঘোষণার জন্য)</th>
               </tr>
             </thead>
             <tbody id="event-order-tbody"></tbody>
@@ -817,59 +822,96 @@
     });
   }
 
+const CLASS_BN_MAP = {
+    'V': 'পঞ্চম', '5': 'পঞ্চম',
+    'VI': 'ষষ্ঠ', '6': 'ষষ্ঠ',
+    'VII': 'সপ্তম', '7': 'সপ্তম',
+    'VIII': 'অষ্টম', '8': 'অষ্টম',
+    'IX': 'নবম', '9': 'নবম',
+    'X': 'দশম', '10': 'দশম',
+    'XI': 'একাদশ', '11': 'একাদশ',
+    'XII': 'দ্বাদশ', '12': 'দ্বাদশ'
+  };
+
+  const CAT_BN_NATURAL = {
+    SJB: 'সাব জুনিয়র বয়েজ',
+    JB:  'জুনিয়র বয়েজ',
+    SB:  'সিনিয়র বয়েজ',
+    SJG: 'সাব জুনিয়র গার্লস',
+    JG:  'জুনিয়র গার্লস',
+    SG:  'সিনিয়র গার্লস'
+  };
+
+  function toBengaliClassPhrase(rawCls) {
+    if (!rawCls) return '';
+    // Extracts class part from "IX-A" or "V B"
+    const classToken = String(rawCls).trim().split(/[\s-]+/)[0].toUpperCase();
+    return CLASS_BN_MAP[classToken] ? `${CLASS_BN_MAP[classToken]} শ্রেণির` : `${classToken} শ্রেণির`;
+  }
+
   function announceEventResult(key) {
     const r = STATE.settings.results && STATE.settings.results[key];
     if (!r || !r.c1) return alert('No result published for this event.');
 
     const [cat, game] = key.split('||');
-    const bnCat = CAT_BENGALI_NAMES[cat] || cat;
-    const bnVoiceAvailable = !!pickBestFemaleVoice('bn');
+    const langSel = document.getElementById('announce-lang');
+    const mode = langSel ? langSel.value : 'bn'; // 'bn' or 'en'
+    const customBnEvent = (STATE.settings.eventMeta?.[key]?.bnName || '').trim();
+    const bnEvent = customBnEvent || game;
+    const bnCat = CAT_BN_NATURAL[cat] || CAT_BENGALI_NAMES[cat] || cat;
+    const enCat = (CAT_FULL_NAMES[cat] || cat).replace(/\s*\([^)]*\)/g, '');
 
-    // Use Bengali voice for Bengali phrasing; if device has no Bengali voice pack, fall back cleanly to English
-    const langMain = bnVoiceAvailable ? 'bn-IN' : 'en-IN';
-
-    const buildWinnerSpeech = (chest, rawName, posBn, posEn) => {
+    const parseWinner = (chest, rawName) => {
       const info = formatClassLabel(rawName);
-      // Fallback to live registrations lookup if class wasn't stored in n1/n2/n3
       let cls = info.cls;
       if (!cls && chest) {
         const regHit = STATE.registrations.find(x => String(x.chestNo) === String(chest));
-        if (regHit) cls = `${regHit.className} ${regHit.section}`;
+        if (regHit) cls = `${regHit.className}-${regHit.section}`;
       }
-
-      if (bnVoiceAvailable) {
-        return [
-          { text: `${bnCat} বিভাগ, ${game}।`, lang: 'bn-IN', rate: 0.90, pitch: 1.06 },
-          { text: `${info.name}${cls ? `, Class ${cls}` : ''}, Chest Number ${chest}।`, lang: 'bn-IN', rate: 0.88, pitch: 1.06 },
-          { text: `স্থান, ${posBn}।`, lang: 'bn-IN', rate: 0.88, pitch: 1.06 }
-        ];
-      } else {
-        return [
-          { text: `${getCategoryFullName(cat)}, ${game}. ${info.name}${cls ? `, Class ${cls}` : ''}, Chest Number ${chest}, Position ${posEn}.`, lang: 'en-IN', rate: 0.92, pitch: 1.05 }
-        ];
-      }
+      return { name: info.name, cls };
     };
 
     const segs = [];
-    if (bnVoiceAvailable) {
-      segs.push({ text: 'এখন ফলাফল ঘোষণা করা হচ্ছে।', lang: 'bn-IN', rate: 0.90, pitch: 1.06 });
+    if (mode === 'bn') {
+      segs.push({ text: `${bnCat}, ${bnEvent} প্রতিযোগিতার ফলাফল।`, lang: 'bn-IN', rate: 0.90, pitch: 1.05 });
+
+      const addBnWinner = (chest, rawName, posLabel) => {
+        if (!chest) return;
+        const w = parseWinner(chest, rawName);
+        const clsPhrase = toBengaliClassPhrase(w.cls);
+        segs.push({
+          text: `${posLabel} হয়েছে ${clsPhrase} ${w.name}, চেস্ট নাম্বার ${chest}।`,
+          lang: 'bn-IN', rate: 0.89, pitch: 1.05
+        });
+      };
+
+      addBnWinner(r.c1, r.n1, 'প্রথম');
+      addBnWinner(r.c2, r.n2, 'দ্বিতীয়');
+      addBnWinner(r.c3, r.n3, 'তৃতীয়');
+      segs.push({ text: 'সকল বিজয়ীকে অনেক অনেক অভিনন্দন।', lang: 'bn-IN', rate: 0.90, pitch: 1.07 });
     } else {
-      segs.push({ text: 'Now announcing the results.', lang: 'en-IN', rate: 0.92, pitch: 1.05 });
+      segs.push({ text: `Results for ${enCat}, ${game}.`, lang: 'en-IN', rate: 0.92, pitch: 1.04 });
+
+      const addEnWinner = (chest, rawName, posLabel) => {
+        if (!chest) return;
+        const w = parseWinner(chest, rawName);
+        const clsPart = w.cls ? `of Class ${w.cls}` : '';
+        segs.push({
+          text: `${posLabel} place goes to ${w.name} ${clsPart}, Chest Number ${chest}.`,
+          lang: 'en-IN', rate: 0.92, pitch: 1.04
+        });
+      };
+
+      addEnWinner(r.c1, r.n1, 'First');
+      addEnWinner(r.c2, r.n2, 'Second');
+      addEnWinner(r.c3, r.n3, 'Third');
+      segs.push({ text: 'Congratulations to all the winners.', lang: 'en-IN', rate: 0.92, pitch: 1.05 });
     }
-
-    segs.push(...buildWinnerSpeech(r.c1, r.n1, 'প্রথম স্থান', 'First'));
-    if (r.c2) segs.push(...buildWinnerSpeech(r.c2, r.n2, 'দ্বিতীয় স্থান', 'Second'));
-    if (r.c3) segs.push(...buildWinnerSpeech(r.c3, r.n3, 'তৃতীয় স্থান', 'Third'));
-
-    segs.push(
-      bnVoiceAvailable
-        ? { text: 'সকল বিজয়ীকে অনেক অনেক অভিনন্দন।', lang: 'bn-IN', rate: 0.90, pitch: 1.08 }
-        : { text: 'Congratulations to all the winners.', lang: 'en-IN', rate: 0.92, pitch: 1.06 }
-    );
 
     speakQueue(segs);
   }
-  // CATEGORY FULL LIST MODAL
+  
+    // CATEGORY FULL LIST MODAL
   async function openCategoryList(cat) {
     STATE.activeListCat = cat;
     const modal = document.getElementById('cat-list-modal');
@@ -1300,11 +1342,13 @@
       s.dobRanges[c].color = document.getElementById(`color-${c}`).value;
       s.games[c] = document.getElementById(`games-${c}`).value.split(',').map(x => x.trim()).filter(Boolean);
     });
-    getAllEventKeys().forEach(k => {
+   getAllEventKeys().forEach(k => {
       const ord = document.getElementById(`eo-ord-${cssSafe(k)}`);
       if (!ord) return;
       s.eventMeta[k] = {
-        order: ord.value, time: document.getElementById(`eo-time-${cssSafe(k)}`).value.trim(),
+        order: ord.value,
+        bnName: (document.getElementById(`eo-bn-${cssSafe(k)}`)?.value || '').trim(),
+        time: document.getElementById(`eo-time-${cssSafe(k)}`).value.trim(),
         staff: document.getElementById(`eo-staff-${cssSafe(k)}`).value,
         password: document.getElementById(`eo-pw-${cssSafe(k)}`).value.trim()
       };
@@ -1344,11 +1388,15 @@
           <button class="btn btn-danger btn-sm" onclick="STATE.settings.sportsPosts.splice(${i},1);renderStaffSection();">Remove</button>
         </div>`).join('')
       : '<small style="color:#64748b;">No Sports Day posts created yet.</small>';
-    document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => {
-      const [c, g] = k.split('||'); const m = STATE.settings.eventMeta[k] || { order: '', time: '', staff: '', password: '' }; const id = cssSafe(k);
+   document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => {
+      const [c, g] = k.split('||');
+      const m = STATE.settings.eventMeta[k] || { order: '', time: '', staff: '', password: '', bnName: '' };
+      const id = cssSafe(k);
       return `<tr>
         <td><input id="eo-ord-${id}" type="number" value="${m.order || ''}" style="width:65px;padding:6px;" /></td>
-        <td><strong>${c}</strong></td><td>${g}</td>
+        <td><strong>${c}</strong></td>
+        <td>${g}</td>
+        <td><input id="eo-bn-${id}" value="${m.bnName || ''}" placeholder="যেমন: ১০০ মিটার দৌড়" style="min-width:155px;padding:6px;" /></td>
         <td><input id="eo-time-${id}" value="${m.time || ''}" placeholder="10:30 AM" style="width:95px;padding:6px;" /></td>
         <td><select id="eo-staff-${id}" style="min-width:130px;padding:6px;">${staffOptions.replace(`value="${m.staff}"`, `value="${m.staff}" selected`)}</select></td>
         <td><input id="eo-pw-${id}" value="${m.password || ''}" placeholder="PIN/Pass" style="width:100px;padding:6px;" /></td>
