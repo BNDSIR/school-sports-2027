@@ -501,9 +501,10 @@
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
         <h3>Print Category-Wise Chest Numbers (2 per A4)</h3>
         <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
-          <div style="min-width:200px;">
+          <div style="min-width:220px;">
             <label>Select Category to Print</label>
             <select id="print-cat">
+              <option value="ALL">All Categories (Sorted 1, 2, 3...)</option>
               <option value="SJB">Sub Junior Boys (SJB)</option>
               <option value="JB">Junior Boys (JB)</option>
               <option value="SB">Senior Boys (SB)</option>
@@ -513,7 +514,7 @@
             </select>
           </div>
           <button class="btn btn-dark" onclick="printChestNumbers()">🖨️ Print A4 Chest Numbers (2 per page)</button>
-       <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
+          <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
         </div>
       </div>
     </section>
@@ -656,6 +657,23 @@
     editingParticipant: null, editingGames: []
   };
 
+  function formatDob(val) {
+    if (!val) return '';
+    return String(val).split('T')[0].split(' ')[0].trim();
+  }
+
+  function toDirectImageUrl(url) {
+    if (!url) return '';
+    const u = String(url).trim();
+    if (u.includes('github.com/') && u.includes('/blob/')) {
+      return u
+        .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+        .replace('/blob/', '/')
+        .replace('?raw=true', '');
+    }
+    return u;
+  }
+
   function getCategoryFullName(cat) {
     return (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.label) || CAT_FULL_NAMES[cat] || cat;
   }
@@ -687,7 +705,7 @@
     const s = STATE.settings;
     document.getElementById('hdr-school').textContent = s.schoolName || 'School Sports 2027';
     document.getElementById('hdr-caption').textContent = s.caption || '';
-    document.getElementById('hdr-logo').src = s.logoUrl || '';
+    document.getElementById('hdr-logo').src = toDirectImageUrl(s.logoUrl || '');
     document.getElementById('welcome-title').textContent = s.caption || 'বার্ষিক ক্রীড়া প্রতিযোগীতা-২০২৭';
 
     const nBar = document.getElementById('notice-bar');
@@ -776,7 +794,6 @@
     const matching = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
     if (!matching.length) return null;
 
-    // Prefer Google / female-sounding voice names for natural sweet Bengali tone
     const femaleKeywords = ['female', 'woman', 'tanisha', 'nabanita', 'bashkar', 'shreya', 'priya', 'swati', 'google'];
     for (const kw of femaleKeywords) {
       const hit = matching.find(v => v.name.toLowerCase().includes(kw));
@@ -786,7 +803,6 @@
   }
 
   function formatClassLabel(nameWithClass) {
-    // Splits "ABDUR RAJJAK (V-A)" into { name: "ABDUR RAJJAK", cls: "V-A" }
     const str = String(nameWithClass || '').trim();
     const m = str.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
     if (m) return { name: m[1].trim(), cls: m[2].trim() };
@@ -811,7 +827,7 @@
         u.voice = enVoice;
       }
       u.rate = seg.rate || 0.90;
-      u.pitch = seg.pitch || 1.06; // Slightly warmer, sweet female tone
+      u.pitch = seg.pitch || 1.06;
       window.speechSynthesis.speak(u);
     });
   }
@@ -838,7 +854,6 @@
 
   function toBengaliClassPhrase(rawCls) {
     if (!rawCls) return '';
-    // Extracts class part from "IX-A" or "V B"
     const classToken = String(rawCls).trim().split(/[\s-]+/)[0].toUpperCase();
     return CLASS_BN_MAP[classToken] ? `${CLASS_BN_MAP[classToken]} শ্রেণির` : `${classToken} শ্রেণির`;
   }
@@ -849,7 +864,7 @@
 
     const [cat, game] = key.split('||');
     const langSel = document.getElementById('announce-lang');
-    const mode = langSel ? langSel.value : 'bn'; // 'bn' or 'en'
+    const mode = langSel ? langSel.value : 'bn';
     const customBnEvent = (STATE.settings.eventMeta?.[key]?.bnName || '').trim();
     const bnEvent = customBnEvent || game;
     const bnCat = CAT_BN_NATURAL[cat] || CAT_BENGALI_NAMES[cat] || cat;
@@ -869,7 +884,7 @@
     if (mode === 'bn') {
       segs.push({ text: `${bnCat}, ${bnEvent} প্রতিযোগিতার ফলাফল।`, lang: 'bn-IN', rate: 0.90, pitch: 1.05 });
 
-   const toTitleCase = (str) =>
+      const toTitleCase = (str) =>
         String(str || '')
           .toLowerCase()
           .replace(/\b\w/g, ch => ch.toUpperCase());
@@ -880,21 +895,9 @@
         const clsPhrase = toBengaliClassPhrase(w.cls);
         const cleanName = toTitleCase(w.name);
 
-        // 1. Bengali intro + position + class
-        segs.push({
-          text: `${posLabel} হয়েছে ${clsPhrase}`,
-          lang: 'bn-IN', rate: 0.89, pitch: 1.05
-        });
-        // 2. Student name spoken in English (Title Case) so it pronounces instead of spelling!
-        segs.push({
-          text: cleanName,
-          lang: 'en-IN', rate: 0.90, pitch: 1.04
-        });
-        // 3. Chest number in Bengali
-        segs.push({
-          text: `চেস্ট নাম্বার ${chest}।`,
-          lang: 'bn-IN', rate: 0.89, pitch: 1.05
-        });
+        segs.push({ text: `${posLabel} হয়েছে ${clsPhrase}`, lang: 'bn-IN', rate: 0.89, pitch: 1.05 });
+        segs.push({ text: cleanName, lang: 'en-IN', rate: 0.90, pitch: 1.04 });
+        segs.push({ text: `চেস্ট নাম্বার ${chest}।`, lang: 'bn-IN', rate: 0.89, pitch: 1.05 });
       };
 
       addBnWinner(r.c1, r.n1, 'প্রথম');
@@ -908,10 +911,7 @@
         if (!chest) return;
         const w = parseWinner(chest, rawName);
         const clsPart = w.cls ? `of Class ${w.cls}` : '';
-        segs.push({
-          text: `${posLabel} place goes to ${w.name} ${clsPart}, Chest Number ${chest}.`,
-          lang: 'en-IN', rate: 0.92, pitch: 1.04
-        });
+        segs.push({ text: `${posLabel} place goes to ${w.name} ${clsPart}, Chest Number ${chest}.`, lang: 'en-IN', rate: 0.92, pitch: 1.04 });
       };
 
       addEnWinner(r.c1, r.n1, 'First');
@@ -949,7 +949,7 @@
     tbody.innerHTML = list.map((r, i) => `
       <tr>
         <td>${i + 1}</td><td><strong>${r.chestNo}</strong></td><td><strong>${r.studentName}</strong></td>
-        <td>${r.className}-${r.section} (${r.rollNo})</td><td>${r.studentCode}</td><td>${r.dob}</td><td>${r.games.join(', ')}</td>
+        <td>${r.className}-${r.section} (${r.rollNo})</td><td>${r.studentCode}</td><td>${formatDob(r.dob)}</td><td>${r.games.join(', ')}</td>
       </tr>`).join('');
   }
   function closeCatListModal() { document.getElementById('cat-list-modal').classList.add('hidden'); }
@@ -970,7 +970,7 @@
     box.innerHTML = hits.map(st => `
       <div class="student-item" onclick='selectStudent(${JSON.stringify(st).replace(/'/g, "&apos;")})'>
         <div><strong>${st.n}</strong><br><small>Code: ${st.id} | Class ${st.c}-${st.s} | Roll ${st.r}</small></div>
-        <small>${st.d || ''}</small>
+        <small>${formatDob(st.d)}</small>
       </div>`).join('');
   }
   function selectStudent(st) {
@@ -981,7 +981,7 @@
     document.getElementById('f-code').textContent = st.id;
     document.getElementById('f-csr').textContent = `${st.c} - ${st.s} / Roll ${st.r}`;
     document.getElementById('f-father').textContent = st.f;
-    document.getElementById('f-dob').value = st.d || '';
+    document.getElementById('f-dob').value = formatDob(st.d);
     document.getElementById('f-gender').value = '';
     document.getElementById('cat-overlay').classList.add('hidden');
     document.getElementById('games-section').classList.add('hidden');
@@ -1044,7 +1044,7 @@
       document.getElementById('m-chest').style.color = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
       document.getElementById('m-chest').textContent = rec.chestNo;
       document.getElementById('m-cat').textContent = `${getCategoryFullName(rec.category)} — ${rec.studentName}`;
-      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${rec.studentCode}<br><strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br><strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br><strong>Enrolled Games:</strong> ${rec.games.join(', ')}`;
+      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${rec.studentCode}<br><strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br><strong>DOB / Gender:</strong> ${formatDob(rec.dob)} / ${rec.gender}<br><strong>Enrolled Games:</strong> ${rec.games.join(', ')}`;
       document.getElementById('confirm-modal').classList.remove('hidden');
     } catch (err) { loader.classList.add('hidden'); alert('Network error: ' + err.message); }
   }
@@ -1093,7 +1093,7 @@
     }).join('');
   }
 
-  // VERIFIED RESULT UPLOAD MODAL (CATEGORY -> EVENT -> PIN -> VERIFIED PARTICIPANTS -> CONFIRM)
+  // VERIFIED RESULT UPLOAD MODAL
   async function openInchargeResultModal(preselectKey) {
     if (!STATE.registrations.length) await loadRegistrations();
     const catSel = document.getElementById('res-cat');
@@ -1517,40 +1517,46 @@
   }
   function printChestNumbers() {
     const cat = document.getElementById('print-cat').value;
-    const regs = STATE.registrations.filter(r => r.category === cat).sort((a, b) => a.chestNo - b.chestNo);
-    if (!regs.length) return alert(`No registrations found in ${cat}.`);
-    const color = STATE.settings.dobRanges[cat]?.color || '#0f172a';
-    const logo = STATE.settings.logoUrl || ''; const school = STATE.settings.schoolName || ''; const caption = STATE.settings.caption || '';
+    const regs = STATE.registrations.filter(r => cat === 'ALL' || r.category === cat).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
+    if (!regs.length) return alert(`No registrations found for ${cat === 'ALL' ? 'any category' : cat}.`);
+    const logo = toDirectImageUrl(STATE.settings.logoUrl || ''); const school = STATE.settings.schoolName || ''; const caption = STATE.settings.caption || '';
     let html = '';
     for (let i = 0; i < regs.length; i += 2) {
-      html += `<div class="a4-page">` + regs.slice(i, i + 2).map(r => `
+      html += `<div class="a4-page">` + regs.slice(i, i + 2).map(r => {
+        const color = STATE.settings.dobRanges[r.category]?.color || '#0f172a';
+        return `
         <div class="chest-card" style="border-color:${color};">
-          <div class="chest-header">${logo ? `<img src="${logo}" />` : ''}<div><div style="font-size:15pt;font-weight:900;color:${color};">${school}</div><div style="font-size:11pt;font-weight:700;">${caption} — ${getCategoryFullName(cat)}</div></div></div>
+          <div class="chest-header">${logo ? `<img src="${logo}" />` : ''}<div><div style="font-size:15pt;font-weight:900;color:${color};">${school}</div><div style="font-size:11pt;font-weight:700;">${caption} — ${getCategoryFullName(r.category)}</div></div></div>
           <div class="chest-number-print" style="color:${color};">${r.chestNo}</div>
-          <div class="chest-footer"><strong>${r.studentName}</strong> | Code: ${r.studentCode} | Class ${r.className}-${r.section} Roll ${r.rollNo} | DOB: ${r.dob}<br><strong>Games:</strong> ${r.games.join(' • ')}</div>
-        </div>`).join('') + `</div>`;
+          <div class="chest-footer"><strong>${r.studentName}</strong> | Code: ${r.studentCode} | Class ${r.className}-${r.section} Roll ${r.rollNo} | DOB: ${formatDob(r.dob)}<br><strong>Games:</strong> ${r.games.join(' • ')}</div>
+        </div>`;
+      }).join('') + `</div>`;
     }
     document.getElementById('print-area').innerHTML = html;
     setTimeout(() => window.print(), 300);
   }
 
-  initApp();
-
-
   async function loadImageAsDataUrl(url) {
-    if (!url) return null;
-    try {
-      const res = await fetch(url, { mode: 'cors' });
-      const blob = await res.blob();
-      return await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = () => resolve(null);
-        reader.readAsDataURL(blob);
-      });
-    } catch (_) {
-      return null;
-    }
+    const directUrl = toDirectImageUrl(url);
+    if (!directUrl) return null;
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || 200;
+          canvas.height = img.naturalHeight || 200;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        } catch (_) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = directUrl + (directUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+    });
   }
 
   function hexToRgb(hex) {
@@ -1560,9 +1566,13 @@
   }
 
   async function downloadChestNumbersPDF() {
-    if (!STATE.registrations.length) await loadRegistrations();
-    const cat = document.getElementById('print-cat').value;
+    try {
+      await loadRegistrations();
+    } catch (err) {
+      return alert('Could not load registrations for PDF: ' + err.message);
+    }
 
+    const cat = document.getElementById('print-cat').value;
     const regs = STATE.registrations
       .filter(r => cat === 'ALL' || r.category === cat)
       .sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
@@ -1576,10 +1586,10 @@
     const pageW = 210;
     const marginX = 10;
     const cardW = pageW - marginX * 2; // 190 mm
-    const cardH = 128;                 // 2 cards x 128mm = 256mm, leaving generous center gap
-    const topY1 = 10;                  // Top card Y start
-    const cutY = 148.5;                // Exact middle of A4 (297 / 2)
-    const topY2 = 159;                 // Bottom card Y start (21mm gap between borders!)
+    const cardH = 128;
+    const topY1 = 10;
+    const cutY = 148.5;
+    const topY2 = 159;
 
     const school = STATE.settings.schoolName || 'PATKABARI HIGH SCHOOL (H.S)';
     const caption = STATE.settings.caption || 'Annual School Sports 2027';
@@ -1635,7 +1645,7 @@
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
-      doc.text(`Student Code: ${r.studentCode}   |   DOB: ${r.dob}   |   Category: ${r.category}`, pageW / 2, startY + 114, { align: 'center' });
+      doc.text(`Student Code: ${r.studentCode}   |   DOB: ${formatDob(r.dob)}   |   Category: ${r.category}`, pageW / 2, startY + 114, { align: 'center' });
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
@@ -1655,7 +1665,7 @@
       doc.setLineWidth(0.5);
       doc.setLineDashPattern([3, 2.5], 0);
       doc.line(4, cutY, pageW - 4, cutY);
-      doc.setLineDashPattern([], 0); // reset solid line
+      doc.setLineDashPattern([], 0);
       doc.setTextColor(100, 116, 139);
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
@@ -1669,6 +1679,8 @@
 
     doc.save(`ChestNumbers_${cat}_Sports2027.pdf`);
   }
+
+  initApp();
 </script>
 </body>
 </html>
