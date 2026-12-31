@@ -124,6 +124,30 @@
       .chest-number-print { font-size: 130pt; font-weight: 900; line-height: 1; margin: 4mm 0; }
       .chest-footer { font-size: 11pt; border-top: 2px solid #cbd5e1; padding-top: 6px; line-height: 1.4; }
     }
+
+
+    /* Submitting Warning Overlay */
+#submit-loader {
+  position: fixed; inset: 0; z-index: 9998;
+  background: rgba(15, 23, 42, 0.85);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; text-align: center;
+}
+#submit-loader .loader-box {
+  background: #fffbeb; border: 3px solid #f59e0b; border-radius: 18px;
+  max-width: 440px; width: 100%; padding: 24px 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+#submit-loader .spinner {
+  width: 48px; height: 48px; border: 6px solid #fde68a;
+  border-top-color: #d97706; border-radius: 50%;
+  animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+}
+#submit-loader p {
+  margin: 0; font-size: 1.15rem; font-weight: 800;
+  color: #92400e; line-height: 1.6;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -274,6 +298,14 @@
     </div>
   </div>
 
+<!-- Submitting Warning Overlay -->
+<div id="submit-loader" class="hidden">
+  <div class="loader-box">
+    <div class="spinner"></div>
+    <p>চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন</p>
+  </div>
+</div>
+  
   <!-- Hidden Print Container -->
   <div id="print-area"></div>
 
@@ -284,23 +316,7 @@
   const CATS = ['SJB', 'JB', 'SB', 'SJG', 'JG', 'SG'];
   let STATE = { settings: {}, students: [], registrations: [], counts: {}, selectedStudent: null, selectedCategory: '', selectedGames: [] };
 
-  async function initApp() {
-    try {
-      const res = await fetch(`${API_URL}?action=init`);
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error);
-      STATE.settings = data.settings;
-      STATE.students = data.students;
-      STATE.counts = data.counts;
-      applyBranding();
-      renderCounts();
-      document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
-    } catch (err) {
-      document.getElementById('welcome-status').textContent = 'Connect your Apps Script URL in index.html';
-    } finally {
-      setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 1400);
-    }
-  }
+  
 
   function applyBranding() {
     const s = STATE.settings;
@@ -422,48 +438,81 @@
       el.firstElementChild.textContent = '✅';
     }
   }
+async function initApp() {
+  // Show your uploaded welcome.gif immediately while loading
+  document.getElementById('welcome-gif').src = 'welcome.gif';
+  document.getElementById('welcome-status').textContent = 'ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...';
 
-  async function submitRegistration() {
-    if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
-    if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
-    const payload = {
-      studentCode: STATE.selectedStudent.id,
-      studentName: STATE.selectedStudent.n,
-      className: STATE.selectedStudent.c,
-      section: STATE.selectedStudent.s,
-      rollNo: STATE.selectedStudent.r,
-      dob: document.getElementById('f-dob').value,
-      gender: document.getElementById('f-gender').value,
-      category: STATE.selectedCategory,
-      games: STATE.selectedGames,
-      fatherName: STATE.selectedStudent.f,
-      contactNo: STATE.selectedStudent.p,
-      teacherName: 'Teacher'
-    };
+  try {
+    const res = await fetch(`${API_URL}?action=init`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
 
-    try {
-      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
-      const data = await res.json();
-      if (!data.ok) return alert(data.error);
-      const rec = data.record;
-      STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
-      renderCounts();
+    STATE.settings = data.settings;
+    STATE.students = data.students;
+    STATE.counts = data.counts;
+    applyBranding();
+    renderCounts();
 
-      const catColor = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
-      document.getElementById('m-chest').style.color = catColor;
-      document.getElementById('m-chest').textContent = rec.chestNo;
-      document.getElementById('m-cat').textContent = `${rec.category} — ${rec.studentName}`;
-      document.getElementById('m-details').innerHTML = `
-        <strong>Student Code:</strong> ${rec.studentCode}<br>
-        <strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br>
-        <strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br>
-        <strong>Enrolled Games:</strong> ${rec.games.join(', ')}
-      `;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-    } catch (err) {
-      alert('Network error: ' + err.message);
-    }
+    document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
+    // Hide welcome GIF ONLY after the student database has finished loading
+    setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 300);
+  } catch (err) {
+    document.getElementById('welcome-status').textContent = 'Failed to load database. Check your Apps Script URL or refresh.';
+    // Keep visible or let the teacher tap to retry instead of hiding silently
   }
+}
+
+async function submitRegistration() {
+  if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
+  if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
+
+  const payload = {
+    studentCode: STATE.selectedStudent.id,
+    studentName: STATE.selectedStudent.n,
+    className: STATE.selectedStudent.c,
+    section: STATE.selectedStudent.s,
+    rollNo: STATE.selectedStudent.r,
+    dob: document.getElementById('f-dob').value,
+    gender: document.getElementById('f-gender').value,
+    category: STATE.selectedCategory,
+    games: STATE.selectedGames,
+    fatherName: STATE.selectedStudent.f,
+    contactNo: STATE.selectedStudent.p,
+    teacherName: 'Teacher'
+  };
+
+  // Show the Bengali warning overlay & block double-clicks
+  const loader = document.getElementById('submit-loader');
+  loader.classList.remove('hidden');
+
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
+    const data = await res.json();
+    loader.classList.add('hidden');
+
+    if (!data.ok) return alert(data.error);
+    const rec = data.record;
+    STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
+    renderCounts();
+
+    const catColor = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
+    document.getElementById('m-chest').style.color = catColor;
+    document.getElementById('m-chest').textContent = rec.chestNo;
+    document.getElementById('m-cat').textContent = `${rec.category} — ${rec.studentName}`;
+    document.getElementById('m-details').innerHTML = `
+      <strong>Student Code:</strong> ${rec.studentCode}<br>
+      <strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br>
+      <strong>DOB / Gender:</strong> ${rec.dob} / ${rec.gender}<br>
+      <strong>Enrolled Games:</strong> ${rec.games.join(', ')}
+    `;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+  } catch (err) {
+    loader.classList.add('hidden');
+    alert('Network error: ' + err.message);
+  }
+}
+  
 
   function closeModal() {
     document.getElementById('confirm-modal').classList.add('hidden');
