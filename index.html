@@ -544,6 +544,8 @@
     <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
   </div>
 </div>
+    </section>
+</div>  
   <!-- Confirmation Modal (Registration Success) -->
   <div id="confirm-modal" class="modal-bg hidden">
     <div class="modal">
@@ -1984,7 +1986,6 @@ let LIVE_FILTER = 'ALL'; // 'ALL' | 'COMPLETED' | 'PENDING'
     document.getElementById('list-preview-modal').classList.add('hidden');
   }
 
-  let LAST_NOTIFIED_STAMP = '';
 
   function findLatestResultEntry(resultsObj) {
     const entries = Object.entries(resultsObj || {});
