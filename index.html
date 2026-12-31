@@ -466,60 +466,62 @@
       </div>
 
       <!-- TAB 6: Exports & Chest Printing -->
-      <div id="adm-tab-exports" class="hidden">
-        <h3 style="margin-top:0;">Export Event-Wise Lists (PDF & Excel)</h3>
-        <div class="grid-2">
-          <div>
-            <label>Filter Category</label>
-            <select id="exp-cat" onchange="populateExportGames()">
-              <option value="ALL">All Categories</option>
-              <option value="SJB">Sub Junior Boys (SJB)</option>
-              <option value="JB">Junior Boys (JB)</option>
-              <option value="SB">Senior Boys (SB)</option>
-              <option value="SJG">Sub Junior Girls (SJG)</option>
-              <option value="JG">Junior Girls (JG)</option>
-              <option value="SG">Senior Girls (SG)</option>
-            </select>
-          </div>
-          <div>
-            <label>Filter Event / Game</label>
-            <select id="exp-game"><option value="ALL">All Events</option></select>
-          </div>
-        </div>
-        <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="exportEventExcel()">📊 Export Filtered Excel (.xlsx)</button>
-          <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export Filtered PDF</button>
-        </div>
-        <div style="margin-top:12px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">
-          <div style="font-weight:800; color:#1e3a8a; margin-bottom:8px;">📦 Master Export (ALL Category-Wise & ALL Event-Wise Lists)</div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-success" onclick="exportAllExcel()">📚 Export ALL Lists (Excel)</button>
-            <button class="btn btn-dark" onclick="exportAllPDF()">📑 Export ALL Lists (PDF with Page No)</button>
-          </div>
-        </div>
-
-        <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
-        <h3>Print Category-Wise Chest Numbers (2 per A4)</h3>
-        <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
-          <div style="min-width:220px;">
-            <label>Select Category to Print</label>
-            <select id="print-cat">
-              <option value="ALL">All Categories (Sorted 1, 2, 3...)</option>
-              <option value="SJB">Sub Junior Boys (SJB)</option>
-              <option value="JB">Junior Boys (JB)</option>
-              <option value="SB">Senior Boys (SB)</option>
-              <option value="SJG">Sub Junior Girls (SJG)</option>
-              <option value="JG">Junior Girls (JG)</option>
-              <option value="SG">Senior Girls (SG)</option>
-            </select>
-          </div>
-          <button class="btn btn-dark" onclick="printChestNumbers()">🖨️ Print A4 Chest Numbers (2 per page)</button>
-          <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
-        </div>
-      </div>
-    </section>
+<!-- TAB 6: Exports & Chest Printing -->
+<div id="adm-tab-exports" class="hidden">
+  <h3 style="margin-top:0;">Export Event-Wise Lists (PDF & Excel)</h3>
+  <div class="grid-2">
+    <div>
+      <label>Filter Category</label>
+      <select id="exp-cat" onchange="populateExportGames()">
+        <option value="ALL">All Categories</option>
+        <option value="SJB">Sub Junior Boys (SJB)</option>
+        <option value="JB">Junior Boys (JB)</option>
+        <option value="SB">Senior Boys (SB)</option>
+        <option value="SJG">Sub Junior Girls (SJG)</option>
+        <option value="JG">Junior Girls (JG)</option>
+        <option value="SG">Senior Girls (SG)</option>
+      </select>
+    </div>
+    <div>
+      <label>Filter Event / Game</label>
+      <select id="exp-game"><option value="ALL">All Events</option></select>
+    </div>
+  </div>
+  <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-info" onclick="previewFilteredList()">👁️ Preview Filtered List</button>
+    <button class="btn btn-primary" onclick="exportEventExcel()">📊 Export Filtered Excel (.xlsx)</button>
+    <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export Filtered PDF</button>
   </div>
 
+  <div style="margin-top:12px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">
+    <div style="font-weight:800; color:#1e3a8a; margin-bottom:8px;">📦 Master Export (ALL Category-Wise & ALL Event-Wise Lists)</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-info" onclick="previewAllLists()">👁️ Preview ALL Lists</button>
+      <button class="btn btn-success" onclick="exportAllExcel()">📚 Export ALL Lists (Excel)</button>
+      <button class="btn btn-dark" onclick="exportAllPDF()">📑 Export ALL Lists (PDF with Page No)</button>
+    </div>
+  </div>
+
+  <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
+  <h3>Print Category-Wise Chest Numbers (2 per A4)</h3>
+  <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
+    <div style="min-width:220px;">
+      <label>Select Category to Print</label>
+      <select id="print-cat">
+        <option value="ALL">All Categories (Sorted 1, 2, 3...)</option>
+        <option value="SJB">Sub Junior Boys (SJB)</option>
+        <option value="JB">Junior Boys (JB)</option>
+        <option value="SB">Senior Boys (SB)</option>
+        <option value="SJG">Sub Junior Girls (SJG)</option>
+        <option value="JG">Junior Girls (JG)</option>
+        <option value="SG">Senior Girls (SG)</option>
+      </select>
+    </div>
+    <button class="btn btn-info" onclick="previewChestNumbers()">👁️ Preview Chest Numbers</button>
+    <button class="btn btn-dark" onclick="printChestNumbers()">🖨️ Print A4 Chest Numbers (2 per page)</button>
+    <button class="btn btn-danger" onclick="downloadChestNumbersPDF()">📄 Download Chest Numbers PDF (2 per A4)</button>
+  </div>
+</div>
   <!-- Confirmation Modal (Registration Success) -->
   <div id="confirm-modal" class="modal-bg hidden">
     <div class="modal">
@@ -636,7 +638,24 @@
 
   <!-- Hidden Print Container -->
   <div id="print-area"></div>
-
+<!-- Export Lists Print Preview Modal -->
+<div id="list-preview-modal" class="modal-bg hidden">
+  <div class="modal modal-wide" style="max-width:960px; background:#e2e8f0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div>
+        <h3 id="lp-title" style="margin:0;">👁️ List Print Preview</h3>
+        <small id="lp-subtitle" style="color:#475569;"></small>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-dark btn-sm" onclick="printFromListPreview()">🖨️ Print</button>
+        <button id="lp-pdf-btn" class="btn btn-danger btn-sm">📄 Download PDF</button>
+        <button id="lp-xlsx-btn" class="btn btn-success btn-sm">📊 Download Excel</button>
+        <button class="btn btn-outline btn-sm" onclick="closeListPreview()">✖ Close</button>
+      </div>
+    </div>
+    <div id="list-preview-body" style="overflow-y:auto; max-height:76vh; padding:10px; display:flex; flex-direction:column; gap:18px;"></div>
+  </div>
+</div>
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbz6KgP20ICR3mmtCimB2sszQSiynXmzhrp8eUcIECYmnSOnzOm6Ens59zdlUe-2ba04/exec';
   const CATS = ['SJB', 'JB', 'SB', 'SJG', 'JG', 'SG'];
@@ -1681,6 +1700,121 @@
   }
 
   initApp();
+
+  let LAST_PREVIEW_HTML = '';
+
+  function buildPreviewTableBlock(title, subtitle, rows, showCategoryCol) {
+    const sorted = [...rows].sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
+    const trs = sorted.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong>${r.chestNo}</strong></td>
+        <td><strong>${r.studentName}</strong></td>
+        <td>${r.className}-${r.section} (${r.rollNo})</td>
+        ${showCategoryCol ? `<td>${r.category}</td>` : ''}
+        <td>${(r.games || []).join(', ')}</td>
+        <td style="min-width:60px;"></td>
+        <td style="min-width:60px;"></td>
+        <td style="min-width:60px;"></td>
+        <td style="min-width:55px;"></td>
+      </tr>
+    `).join('');
+
+    return `
+      <div style="background:#fff; padding:16px; border-radius:8px; box-shadow:0 4px 14px rgba(15,23,42,0.14); page-break-after:always;">
+        <div style="text-align:center; margin-bottom:10px;">
+          <div style="font-size:1.1rem; font-weight:900; color:#0f172a;">${STATE.settings.schoolName || 'PATKABARI HIGH SCHOOL (H.S)'}</div>
+          <div style="font-size:0.88rem; font-weight:700; color:#334155;">${STATE.settings.caption || 'Annual School Sports 2027'}</div>
+          <div style="font-size:0.95rem; font-weight:800; color:#1d4ed8; margin-top:4px;">${title}</div>
+          <div style="font-size:0.8rem; color:#64748b;">${subtitle}</div>
+        </div>
+        <table class="order-print-table" style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #334155; padding:6px;">SL</th>
+              <th style="border:1px solid #334155; padding:6px;">Chest No</th>
+              <th style="border:1px solid #334155; padding:6px;">Student Name</th>
+              <th style="border:1px solid #334155; padding:6px;">Class-Sec (Roll)</th>
+              ${showCategoryCol ? `<th style="border:1px solid #334155; padding:6px;">Cat</th>` : ''}
+              <th style="border:1px solid #334155; padding:6px;">Enrolled Games</th>
+              <th style="border:1px solid #334155; padding:6px;">Perf 1</th>
+              <th style="border:1px solid #334155; padding:6px;">Perf 2</th>
+              <th style="border:1px solid #334155; padding:6px;">Perf 3</th>
+              <th style="border:1px solid #334155; padding:6px;">Position</th>
+            </tr>
+          </thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  async function previewFilteredList() {
+    try { await loadRegistrations(); } catch (err) { return alert('Could not load registrations: ' + err.message); }
+    const cat = document.getElementById('exp-cat').value;
+    const game = document.getElementById('exp-game').value;
+    const rows = getFilteredRegs();
+    if (!rows.length) return alert('No registered students match this filter.');
+
+    const catLabel = cat === 'ALL' ? 'All Categories' : getCategoryFullName(cat);
+    const title = `Category: ${catLabel} | Event: ${game === 'ALL' ? 'All Events' : game}`;
+    const html = buildPreviewTableBlock(title, `Total Participants: ${rows.length}`, rows, true);
+
+    LAST_PREVIEW_HTML = html;
+    document.getElementById('lp-title').textContent = '👁️ Filtered Event List Preview';
+    document.getElementById('lp-subtitle').textContent = `${title} — ${rows.length} student(s)`;
+    document.getElementById('list-preview-body').innerHTML = html;
+    document.getElementById('lp-pdf-btn').onclick = () => { closeListPreview(); exportEventPDF(); };
+    document.getElementById('lp-xlsx-btn').onclick = () => { closeListPreview(); exportEventExcel(); };
+    document.getElementById('list-preview-modal').classList.remove('hidden');
+  }
+
+  async function previewAllLists() {
+    try { await loadRegistrations(); } catch (err) { return alert('Could not load registrations: ' + err.message); }
+    if (!STATE.registrations.length) return alert('No registrations found to preview.');
+
+    let html = '';
+    let sections = 0;
+
+    // 1. All Category-wise master lists
+    CATS.forEach(cat => {
+      const cr = STATE.registrations.filter(r => r.category === cat);
+      if (cr.length) {
+        html += buildPreviewTableBlock(`Category: ${getCategoryFullName(cat)} — Master List`, `Total Participants: ${cr.length}`, cr, false);
+        sections++;
+      }
+    });
+
+    // 2. All Event-wise lists inside each category
+    CATS.forEach(cat => {
+      ((STATE.settings.games && STATE.settings.games[cat]) || []).forEach(g => {
+        const gr = STATE.registrations.filter(r => r.category === cat && r.games.includes(g));
+        if (gr.length) {
+          html += buildPreviewTableBlock(`Category: ${getCategoryFullName(cat)} | Event: ${g}`, `Total Participants: ${gr.length}`, gr, false);
+          sections++;
+        }
+      });
+    });
+
+    LAST_PREVIEW_HTML = html;
+    document.getElementById('lp-title').textContent = '👁️ Master ALL Lists Print Preview';
+    document.getElementById('lp-subtitle').textContent = `${sections} sheet(s) total (Category-Wise + Event-Wise)`;
+    document.getElementById('list-preview-body').innerHTML = html;
+    document.getElementById('lp-pdf-btn').onclick = () => { closeListPreview(); exportAllPDF(); };
+    document.getElementById('lp-xlsx-btn').onclick = () => { closeListPreview(); exportAllExcel(); };
+    document.getElementById('list-preview-modal').classList.remove('hidden');
+  }
+
+  function printFromListPreview() {
+    if (!LAST_PREVIEW_HTML) return;
+    document.getElementById('print-area').innerHTML = LAST_PREVIEW_HTML;
+    closeListPreview();
+    setTimeout(() => window.print(), 250);
+  }
+
+  function closeListPreview() {
+    document.getElementById('list-preview-modal').classList.add('hidden');
+  }
 </script>
 </body>
 </html>
