@@ -661,6 +661,7 @@
   <!-- Hidden Print Container -->
   <div id="print-area"></div>
       <!-- Live Result Notification Toast -->
+<!-- Live Result Notification Toast (Stays visible until action taken) -->
 <div id="result-toast" class="hidden">
   <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
     <div>
@@ -670,13 +671,14 @@
       <div id="toast-title" style="font-size:1rem; font-weight:900; margin-top:2px;"></div>
       <div id="toast-body" style="font-size:0.86rem; margin-top:4px; line-height:1.45;"></div>
     </div>
-    <button onclick="document.getElementById('result-toast').classList.add('hidden')"
-      style="background:none; border:none; color:#fff; font-size:1.1rem; font-weight:900; cursor:pointer;">✖</button>
+    <button onclick="markResultNotified()"
+      style="background:none; border:none; color:#fff; font-size:1.1rem; font-weight:900; cursor:pointer;" title="Dismiss">✖</button>
   </div>
-  <div style="display:flex; gap:8px; margin-top:10px;">
-    <button id="toast-announce-btn" class="btn btn-warning btn-sm" style="flex:1;">🔊 Announce Now</button>
-    <button onclick="openLiveView(); document.getElementById('result-toast').classList.add('hidden');"
-      class="btn btn-outline btn-sm" style="flex:1; color:#0f172a;">📺 View Live Board</button>
+  <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+    <button id="toast-announce-btn" class="btn btn-warning btn-sm" style="flex:1;">🔊 Announce</button>
+    <button onclick="markResultNotified()" class="btn btn-success btn-sm" style="flex:1; background:#059669; border:1px solid #a7f3d0;">✅ Mark Read</button>
+    <button onclick="openLiveView(); markResultNotified();"
+      class="btn btn-outline btn-sm" style="flex:1; color:#0f172a;">📺 Live Board</button>
   </div>
 </div>
 <!-- Export Lists Print Preview Modal -->
@@ -1117,20 +1119,145 @@
 
   // SPORTS DAY LIVE RESULTS BOARD (VIEWABLE BY ALL)
   async function openLiveView() { showView('live'); await refreshLiveBoard(); }
+let LIVE_FILTER = 'ALL'; // 'ALL' | 'COMPLETED' | 'PENDING'
+
+  function setLiveFilter(mode) {
+    LIVE_FILTER = mode;
+    renderLiveBoardList();
+  }
+
+  function announceAllCompleted() {
+    const keys = getAllEventKeys();
+    const results = STATE.settings.results || {};
+    const completedKeys = keys
+      .filter(k => results[k] && results[k].c1)
+      .sort((a, b) => new Date(results[b].updatedAt || 0) - new Date(results[a].updatedAt || 0));
+
+    if (!completedKeys.length) return alert('No completed results to announce yet.');
+
+    // Queue all completed events sequentially in a single speech stream
+    if (!('speechSynthesis' in window)) return alert('Your browser does not support Text-to-Speech.');
+    window.speechSynthesis.cancel();
+
+    completedKeys.forEach((key, idx) => {
+      const r = results[key];
+      const [cat, game] = key.split('||');
+      const mode = document.getElementById('announce-lang')?.value || 'bn';
+      const customBnEvent = (STATE.settings.eventMeta?.[key]?.bnName || '').trim();
+      const bnEvent = customBnEvent || game;
+      const bnCat = CAT_BN_NATURAL[cat] || CAT_BENGALI_NAMES[cat] || cat;
+      const enCat = (CAT_FULL_NAMES[cat] || cat).replace(/\s*\([^)]*\)/g, '');
+      const bnVoice = pickBestFemaleVoice('bn');
+      const enVoice = pickBestFemaleVoice('en');
+
+      const speakItem = (text, lang, rate = 0.90, pitch = 1.05) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        if (lang.startsWith('bn') && bnVoice) u.voice = bnVoice;
+        if (lang.startsWith('en') && enVoice) u.voice = enVoice;
+        u.rate = rate; u.pitch = pitch;
+        window.speechSynthesis.speak(u);
+      };
+
+      const parseWinner = (chest, rawName) => {
+        const info = formatClassLabel(rawName);
+        let cls = info.cls;
+        if (!cls && chest) {
+          const hit = STATE.registrations.find(x => String(x.chestNo) === String(chest));
+          if (hit) cls = `${hit.className}-${hit.section}`;
+        }
+        return { name: info.name, cls };
+      };
+      const toTitleCase = (str) => String(str || '').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+
+      if (mode === 'bn') {
+        speakItem(`${bnCat}, ${bnEvent} প্রতিযোগিতার ফলাফল।`, 'bn-IN');
+        [['প্রথম', r.c1, r.n1], ['দ্বিতীয়', r.c2, r.n2], ['তৃতীয়', r.c3, r.n3]].forEach(([pos, c, n]) => {
+          if (!c) return;
+          const w = parseWinner(c, n);
+          speakItem(`${pos} হয়েছে ${toBengaliClassPhrase(w.cls)}`, 'bn-IN');
+          speakItem(toTitleCase(w.name), 'en-IN', 0.90, 1.04);
+          speakItem(`চেস্ট নাম্বার ${c}।`, 'bn-IN');
+        });
+      } else {
+        speakItem(`Results for ${enCat}, ${game}.`, 'en-IN', 0.92, 1.04);
+        [['First', r.c1, r.n1], ['Second', r.c2, r.n2], ['Third', r.c3, r.n3]].forEach(([pos, c, n]) => {
+          if (!c) return;
+          const w = parseWinner(c, n);
+          speakItem(`${pos} place goes to ${w.name} ${w.cls ? `of Class ${w.cls}` : ''}, Chest Number ${c}.`, 'en-IN', 0.92, 1.04);
+        });
+      }
+      if (idx === completedKeys.length - 1) {
+        speakItem(mode === 'bn' ? 'সকল বিজয়ীকে অনেক অনেক অভিনন্দন।' : 'Congratulations to all the winners.', mode === 'bn' ? 'bn-IN' : 'en-IN');
+      }
+    });
+  }
+
   async function refreshLiveBoard() {
     const res = await fetch(`${API_URL}?action=getSettings`);
     const data = await res.json();
-    if (data.ok && data.settings) { STATE.settings = data.settings; applyBranding(); }
+    if (data.ok && data.settings) {
+      STATE.settings = data.settings;
+      applyBranding();
+    }
+    renderLiveBoardList();
+  }
+
+  function renderLiveBoardList() {
     const keys = getAllEventKeys();
     const results = STATE.settings.results || {};
     const completedCount = keys.filter(k => results[k] && results[k].c1).length;
+    const pendingCount = Math.max(0, keys.length - completedCount);
 
+    // Clickable Summary Tabs
     document.getElementById('live-summary').innerHTML = `
-      <div style="background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;"><div style="font-size:0.8rem;opacity:0.85;">Total Events</div><div style="font-size:1.6rem;font-weight:900;">${keys.length}</div></div>
-      <div style="background:#16a34a;color:#fff;padding:12px;border-radius:10px;text-align:center;"><div style="font-size:0.8rem;opacity:0.85;">Completed</div><div style="font-size:1.6rem;font-weight:900;">${completedCount}</div></div>
-      <div style="background:#d97706;color:#fff;padding:12px;border-radius:10px;text-align:center;"><div style="font-size:0.8rem;opacity:0.85;">Pending</div><div style="font-size:1.6rem;font-weight:900;">${Math.max(0, keys.length - completedCount)}</div></div>`;
+      <div onclick="setLiveFilter('ALL')" style="cursor:pointer;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;border:3px solid ${LIVE_FILTER==='ALL' ? '#38bdf8' : 'transparent'};">
+        <div style="font-size:0.8rem;opacity:0.9;">Total Events</div>
+        <div style="font-size:1.6rem;font-weight:900;">${keys.length}</div>
+      </div>
+      <div onclick="setLiveFilter('COMPLETED')" style="cursor:pointer;background:#16a34a;color:#fff;padding:12px;border-radius:10px;text-align:center;border:3px solid ${LIVE_FILTER==='COMPLETED' ? '#fef08a' : 'transparent'};">
+        <div style="font-size:0.8rem;opacity:0.9;">✅ Completed (Tap)</div>
+        <div style="font-size:1.6rem;font-weight:900;">${completedCount}</div>
+      </div>
+      <div onclick="setLiveFilter('PENDING')" style="cursor:pointer;background:#d97706;color:#fff;padding:12px;border-radius:10px;text-align:center;border:3px solid ${LIVE_FILTER==='PENDING' ? '#fef08a' : 'transparent'};">
+        <div style="font-size:0.8rem;opacity:0.9;">⏳ Pending (Tap)</div>
+        <div style="font-size:1.6rem;font-weight:900;">${pendingCount}</div>
+      </div>`;
 
-    document.getElementById('live-events-list').innerHTML = keys.map(k => {
+    // Filter + Put LAST UPLOADED RESULTS AT THE VERY TOP
+    let displayKeys = keys.filter(k => {
+      const done = !!(results[k] && results[k].c1);
+      if (LIVE_FILTER === 'COMPLETED') return done;
+      if (LIVE_FILTER === 'PENDING') return !done;
+      return true;
+    });
+
+    displayKeys.sort((a, b) => {
+      const ra = results[a], rb = results[b];
+      const da = !!(ra && ra.c1), db = !!(rb && rb.c1);
+      if (da && db) return new Date(rb.updatedAt || 0) - new Date(ra.updatedAt || 0); // newest uploaded FIRST
+      if (da) return -1;
+      if (db) return 1;
+      const oa = Number(STATE.settings.eventMeta?.[a]?.order || 999);
+      const ob = Number(STATE.settings.eventMeta?.[b]?.order || 999);
+      return oa - ob;
+    });
+
+    let topActionBar = '';
+    if (LIVE_FILTER === 'COMPLETED' && displayKeys.length) {
+      topActionBar = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:10px;background:#dcfce7;border:1px solid #86efac;border-radius:10px;flex-wrap:wrap;gap:8px;">
+          <strong style="color:#166534;">Showing all ${displayKeys.length} Completed Event(s) (Newest First)</strong>
+          <button class="btn btn-info btn-sm" onclick="announceAllCompleted()">🔊 Announce All Completed</button>
+        </div>`;
+    } else if (LIVE_FILTER === 'PENDING') {
+      topActionBar = `
+        <div style="margin-bottom:10px;padding:10px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;">
+          <strong style="color:#92400e;">Showing all ${displayKeys.length} Pending Event(s)</strong>
+        </div>`;
+    }
+
+    document.getElementById('live-events-list').innerHTML = topActionBar + displayKeys.map(k => {
       const [cat, game] = k.split('||');
       const meta = STATE.settings.eventMeta?.[k] || {};
       const r = results[k]; const done = !!(r && r.c1);
@@ -1139,6 +1266,7 @@
           <div>
             <strong>${meta.order ? `#${meta.order} ` : ''}${game}</strong> — <span style="color:#334155;">${getCategoryFullName(cat)}</span>
             ${meta.time ? `<small style="color:#64748b;"> (${meta.time})</small>` : ''}
+            ${done && r.updatedAt ? `<br><small style="color:#15803d;">Updated: ${r.updatedAt}</small>` : ''}
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             ${done ? `<button class="btn btn-info btn-sm" onclick="announceEventResult('${k.replace(/'/g, "\\'")}')">🔊 Announce</button> <span class="blink-new">RESULT OUT</span> <span class="status-done">COMPLETED</span>` : '<span class="status-wait">UPCOMING</span>'}
@@ -1152,7 +1280,6 @@
       </div>`;
     }).join('');
   }
-
   // VERIFIED RESULT UPLOAD MODAL
   async function openInchargeResultModal(preselectKey) {
     if (!STATE.registrations.length) await loadRegistrations();
@@ -1885,6 +2012,19 @@
     } catch (_) {}
   }
 
+  
+
+  let LAST_NOTIFIED_STAMP = localStorage.getItem('sports27_last_notified') || '';
+  let CURRENT_TOAST_STAMP = '';
+
+  function markResultNotified() {
+    document.getElementById('result-toast').classList.add('hidden');
+    if (CURRENT_TOAST_STAMP) {
+      LAST_NOTIFIED_STAMP = CURRENT_TOAST_STAMP;
+      localStorage.setItem('sports27_last_notified', CURRENT_TOAST_STAMP);
+    }
+  }
+
   function showLatestResultNotification(entry) {
     const [cat, game] = entry.key.split('||');
     const r = entry.rec;
@@ -1894,24 +2034,21 @@
       (r.c2 ? `\n🥈 2nd: Chest ${r.c2}${r.n2 ? ` (${r.n2})` : ''}` : '') +
       (r.c3 ? `\n🥉 3rd: Chest ${r.c3}${r.n3 ? ` (${r.n3})` : ''}` : '');
 
-    // 1. Show in-app toast banner
+    CURRENT_TOAST_STAMP = entry.stamp;
     document.getElementById('toast-title').textContent = title;
     document.getElementById('toast-body').innerHTML = body.replace(/\n/g, '<br>');
-    document.getElementById('toast-announce-btn').onclick = () => announceEventResult(entry.key);
+    document.getElementById('toast-announce-btn').onclick = () => {
+      announceEventResult(entry.key);
+      markResultNotified();
+    };
+    // Stays visible until the user takes action (NO auto-hide timer)
     document.getElementById('result-toast').classList.remove('hidden');
     playNotifyChime();
 
-    // 2. Auto-hide toast after 12 seconds
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => {
-      document.getElementById('result-toast').classList.add('hidden');
-    }, 12000);
-
-    // 3. Browser / Phone Notification (if permission granted)
     if ('Notification' in window && Notification.permission === 'granted') {
       try {
         new Notification(`🏆 New Result: ${title}`, {
-          body: body,
+          body,
           icon: toDirectImageUrl(STATE.settings.logoUrl || '')
         });
       } catch (_) {}
@@ -1927,19 +2064,17 @@
       const latest = findLatestResultEntry(data.settings.results);
       if (!latest) return;
 
-      // On first load, just record the latest timestamp silently
       if (!LAST_NOTIFIED_STAMP) {
         LAST_NOTIFIED_STAMP = latest.stamp;
+        localStorage.setItem('sports27_last_notified', latest.stamp);
         return;
       }
 
-      // If a newer result appeared, notify everyone!
       if (latest.stamp !== LAST_NOTIFIED_STAMP) {
-        LAST_NOTIFIED_STAMP = latest.stamp;
         STATE.settings = data.settings;
         applyBranding();
         if (!document.getElementById('view-live').classList.contains('hidden')) {
-          refreshLiveBoard();
+          renderLiveBoardList();
         }
         showLatestResultNotification(latest);
       }
