@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --primary: #1d4ed8;
@@ -21,15 +22,29 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); width: 100%; min-height: 100vh; }
 
-    /* Welcome GIF Splash */
+    /* Welcome GIF Splash (Top & Bottom Logo GIF fills vertical gaps) */
     #welcome-screen {
       position: fixed; inset: 0; z-index: 9999;
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
       color: #fff; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; padding: 16px;
+      align-items: center; justify-content: space-between; text-align: center; padding: 18px 16px;
       transition: opacity 0.4s ease;
     }
     #welcome-screen.hide { opacity: 0; pointer-events: none; }
+    .welcome-edge-logo {
+      width: 112px; height: 112px; object-fit: contain;
+      background: rgba(255,255,255,0.14); border-radius: 18px; padding: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .welcome-center-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .welcome-main-gif {
+      width: 100%; max-width: 340px; max-height: 42vh; height: auto;
+      object-fit: contain; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    @media (max-width: 600px) {
+      .welcome-edge-logo { width: 82px; height: 82px; padding: 5px; border-radius: 14px; }
+      .welcome-main-gif { max-width: 260px; max-height: 36vh; }
+    }
 
     /* Notice Marquee */
     .notice-bar {
@@ -40,10 +55,7 @@
     }
     .notice-badge { background: #d97706; color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; flex-shrink: 0; }
     .notice-track { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; }
-    @keyframes marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
+    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
 
     /* Full-Screen Wide Workspace */
     .container { width: 100%; max-width: 100%; margin: 0 auto; padding: 12px 16px; }
@@ -69,10 +81,7 @@
       background: linear-gradient(135deg, #16a34a, #15803d); color: #fff;
       box-shadow: 0 8px 20px rgba(22,163,74,0.3); margin-bottom: 10px;
     }
-    .big-home-btn.locked {
-      background: linear-gradient(135deg, #64748b, #475569);
-      box-shadow: none;
-    }
+    .big-home-btn.locked { background: linear-gradient(135deg, #64748b, #475569); box-shadow: none; }
     .live-btn {
       width: 100%; padding: 14px 16px; font-size: 1.05rem; font-weight: 800;
       border: none; border-radius: 14px; cursor: pointer;
@@ -91,6 +100,7 @@
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-warning { background: #d97706; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
+    .btn-wa { background: #16a34a; color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
     .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
 
@@ -98,10 +108,8 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
     label { display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
-      border-radius: 10px; font-size: 0.92rem; background: #fff;
-    }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; background: #fff; }
+    .req { color: #dc2626; font-weight: 900; }
     .hidden { display: none !important; }
 
     /* Large Gender Selection Cards */
@@ -124,33 +132,17 @@
     .cat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
 
     .search-results { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
-    .student-item {
-      padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center;
-    }
+    .student-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
     .student-item:hover { background: #eff6ff; }
 
-    .category-overlay {
-      padding: 14px; border-radius: 12px; color: #fff; text-align: center;
-      font-weight: 800; font-size: 1.15rem; margin: 12px 0;
-    }
+    .category-overlay { padding: 14px; border-radius: 12px; color: #fff; text-align: center; font-weight: 800; font-size: 1.15rem; margin: 12px 0; }
     .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
-    .game-chip {
-      border: 2px solid #cbd5e1; border-radius: 10px; padding: 10px;
-      cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600;
-    }
+    .game-chip { border: 2px solid #cbd5e1; border-radius: 10px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600; }
     .game-chip.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
 
     /* Live Blinking Badge */
-    @keyframes blinkBadge {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.97); }
-    }
-    .blink-new {
-      animation: blinkBadge 1.1s infinite;
-      background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.72rem; font-weight: 800; display: inline-block;
-    }
+    @keyframes blinkBadge { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.97); } }
+    .blink-new { animation: blinkBadge 1.1s infinite; background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; display: inline-block; }
     .status-done { background: #16a34a; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
     .status-wait { background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
 
@@ -161,25 +153,21 @@
     .admin-tab { padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
     .admin-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
-    .lock-banner {
-      background: #fee2e2; border: 2px solid #dc2626; color: #991b1b;
-      padding: 12px; border-radius: 10px; font-weight: 800; text-align: center; margin-bottom: 12px;
-    }
+    .lock-banner { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; padding: 12px; border-radius: 10px; font-weight: 800; text-align: center; margin-bottom: 12px; }
+
+    /* Result Entry Chest-Lookup Box */
+    .res-slot-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .res-slot-row { display: grid; grid-template-columns: 110px 1fr 125px; gap: 8px; align-items: center; }
+    @media (max-width: 560px) { .res-slot-row { grid-template-columns: 1fr; } }
+    .res-fetch-info { font-size: 0.82rem; font-weight: 700; margin-top: 5px; min-height: 16px; }
+    .res-fetch-ok { color: #15803d; }
+    .res-fetch-err { color: #dc2626; }
 
     /* Modals */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.75);
-      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 1000;
-    }
-    .modal {
-      background: #fff; border-radius: 18px; max-width: 480px; width: 100%;
-      padding: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-      max-height: 92vh; overflow-y: auto;
-    }
-    .modal-wide {
-      max-width: 96vw; max-height: 92vh; display: flex; flex-direction: column;
-      text-align: left; padding: 18px;
-    }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.75); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 1000; }
+    .modal { background: #fff; border-radius: 18px; max-width: 520px; width: 100%; padding: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35); max-height: 92vh; overflow-y: auto; }
+    .modal-wide { max-width: 96vw; max-height: 92vh; display: flex; flex-direction: column; text-align: left; padding: 18px; }
+    .modal-logo-gif { width: 62px; height: 62px; object-fit: contain; border-radius: 12px; margin: 0 auto 8px; display: block; background: #f8fafc; padding: 4px; border: 1px solid #e2e8f0; }
     .huge-chest { font-size: 4.5rem; font-weight: 900; line-height: 1; margin: 10px 0; letter-spacing: 2px; }
 
     .table-wrap { overflow: auto; flex: 1; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
@@ -187,44 +175,37 @@
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: #f1f5f9; position: sticky; top: 0; font-weight: 800; color: #0f172a; }
 
-    /* A4 Printing */
+    /* A4 Printing & Bulk Event Sheets */
     #print-area { display: none; }
     @media print {
+      html, body { background: #fff !important; margin: 0; padding: 0; }
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
-      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
       @page { size: A4 portrait; margin: 8mm; }
-      .a4-page { page-break-after: always; display: flex; flex-direction: column; gap: 8mm; height: 280mm; }
-      .chest-card {
-        flex: 1; border: 3px solid #000; border-radius: 12px; padding: 10mm;
-        display: flex; flex-direction: column; justify-content: space-between; text-align: center;
-      }
+      .a4-page { page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 8mm; height: 280mm; }
+      .a4-page:last-child { page-break-after: auto; break-after: auto; }
+      .chest-card { flex: 1; border: 3px solid #000; border-radius: 12px; padding: 10mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
       .chest-header { display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; }
       .chest-header img { width: 52px; height: 52px; object-fit: contain; }
       .chest-number-print { font-size: 130pt; font-weight: 900; line-height: 1; margin: 4mm 0; }
       .chest-footer { font-size: 11pt; border-top: 2px solid #cbd5e1; padding-top: 6px; line-height: 1.4; }
-      .order-print-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-      .order-print-table th, .order-print-table td { border: 1px solid #0f172a; padding: 7px 8px; font-size: 10.5pt; }
+      .order-print-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+      .order-print-table th, .order-print-table td { border: 1px solid #0f172a; padding: 4px 5px; font-size: 9pt; }
+      .order-print-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .bulk-event-page {
+        page-break-after: always; break-after: page;
+        min-height: 277mm; display: flex; flex-direction: column; justify-content: space-between;
+        padding: 1mm 0; box-sizing: border-box;
+      }
+      .bulk-event-page:last-child { page-break-after: auto; break-after: auto; }
     }
 
     /* Submitting Warning Overlay */
-    #submit-loader {
-      position: fixed; inset: 0; z-index: 9998;
-      background: rgba(15, 23, 42, 0.85);
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px; text-align: center;
-    }
-    #submit-loader .loader-box {
-      background: #fffbeb; border: 3px solid #f59e0b; border-radius: 18px;
-      max-width: 440px; width: 100%; padding: 24px 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-    }
-    #submit-loader .spinner {
-      width: 48px; height: 48px; border: 6px solid #fde68a;
-      border-top-color: #d97706; border-radius: 50%;
-      animation: spin 0.8s linear infinite; margin: 0 auto 14px;
-    }
-    #submit-loader p { margin: 0; font-size: 1.15rem; font-weight: 800; color: #92400e; line-height: 1.6; }
+    #submit-loader { position: fixed; inset: 0; z-index: 9998; background: rgba(15, 23, 42, 0.85); display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    #submit-loader .loader-box { background: #fffbeb; border: 3px solid #f59e0b; border-radius: 18px; max-width: 440px; width: 100%; padding: 24px 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
+    #submit-loader .spinner { width: 44px; height: 44px; border: 5px solid #fde68a; border-top-color: #d97706; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 8px auto 12px; }
+    #submit-loader p { margin: 0; font-size: 1.1rem; font-weight: 800; color: #92400e; line-height: 1.6; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Live Result Notification Toast */
@@ -236,24 +217,36 @@
       padding: 14px 16px; box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
       animation: slideInToast 0.35s ease;
     }
-    @keyframes slideInToast {
-      from { transform: translateY(-20px); opacity: 0; }
-      to   { transform: translateY(0); opacity: 1; }
+    @keyframes slideInToast { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* WhatsApp JPG Result Card */
+    #wa-result-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff; border-radius: 16px; padding: 22px 18px; text-align: center;
+      border: 4px solid #f59e0b; max-width: 460px; margin: 0 auto;
+    }
+    .wa-winner-row {
+      background: rgba(255,255,255,0.13); border-radius: 10px;
+      padding: 10px 12px; margin-top: 8px; text-align: left;
+      font-size: 0.94rem; border-left: 5px solid #f59e0b; line-height: 1.4;
     }
   </style>
 </head>
 <body>
 
-  <!-- Welcome GIF Splash Screen -->
+  <!-- Welcome GIF Splash Screen (Logo GIF Top & Bottom) -->
   <div id="welcome-screen">
-    <img src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_53cfeb614cd57862.gif" alt="Welcome" style="width:100%;max-width:340px;max-height:55vh;height:auto;object-fit:contain;border-radius:16px;margin-bottom:16px;box-shadow:0 12px 30px rgba(0,0,0,0.4);" />
-    <h1 id="welcome-title" style="margin:0 0 8px;font-size:1.35rem;">বার্ষিক ক্রীড়া প্রতিযোগীতা-২০২৭</h1>
-    <p id="welcome-status" style="margin:0;font-size:0.98rem;opacity:0.95;">ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
+    <img class="welcome-edge-logo" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="School Logo" />
+    <div class="welcome-center-wrap">
+      <img class="welcome-main-gif" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_53cfeb614cd57862.gif" alt="Welcome" />
+      <h1 id="welcome-title" style="margin:4px 0 2px;font-size:1.35rem;">বার্ষিক ক্রীড়া প্রতিযোগীতা-২০২৭</h1>
+      <p id="welcome-status" style="margin:0;font-size:0.98rem;opacity:0.95;">ছাত্র-ছাত্রীদের তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
+    </div>
+    <img class="welcome-edge-logo" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="School Logo" />
   </div>
 
   <div class="container">
     <header>
-      <!-- Webpage-only Animated Logo GIF (Print/PDF uses static Admin logoUrl) -->
       <img id="hdr-logo" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="School Logo" />
       <div style="flex:1">
         <h1 id="hdr-school">PATKABARI HIGH SCHOOL (H.S)</h1>
@@ -268,9 +261,7 @@
     <!-- SCROLLING NOTICE BAR -->
     <div id="notice-bar" class="notice-bar hidden">
       <span class="notice-badge">NOTICE</span>
-      <div style="overflow:hidden; flex:1;">
-        <span id="notice-text" class="notice-track"></span>
-      </div>
+      <div style="overflow:hidden; flex:1;"><span id="notice-text" class="notice-track"></span></div>
     </div>
 
     <!-- HOME VIEW -->
@@ -290,17 +281,18 @@
       </div>
       <div class="grid-4" id="home-counts"></div>
       <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="openManualEntryModal()">✍️ Manual Entry (MB / MG &amp; Missing)</button>
         <button class="btn btn-warning" onclick="openInchargeResultModal()">🏆 Event In-Charge: Upload Result</button>
         <button class="btn btn-dark" onclick="openAdminLogin()">⚙️ Admin Section</button>
       </div>
     </section>
 
-    <!-- SPORTS DAY LIVE RESULTS BOARD (OPEN TO ALL FOR VIEWING) -->
+    <!-- SPORTS DAY LIVE RESULTS BOARD -->
     <section id="view-live" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
-          <h2 style="margin:0">🔴 Sports Day Live Results & Completed Events</h2>
-          <small style="color:#64748b;">Open to all for viewing • Tap 🔊 Announce for Bengali + English AI voice announcement</small>
+          <h2 style="margin:0">🔴 Sports Day Live Results &amp; Completed Events</h2>
+          <small style="color:#64748b;">Open to all for viewing • Tap 🔊 Announce for Bengali / English AI voice announcement</small>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="stopAnnouncement()">🔇 Stop Voice</button>
@@ -316,7 +308,7 @@
       <div id="live-events-list"></div>
     </section>
 
-    <!-- TEACHER REGISTRATION VIEW -->
+    <!-- TEACHER REGISTRATION VIEW (Sheet Search Only) -->
     <section id="view-register" class="card hidden">
       <h2 style="margin-top:0">Participant Registration</h2>
       <label>Quick Search Student (ID, Name, Roll No, or Class)</label>
@@ -341,12 +333,10 @@
           <input id="f-gender" type="hidden" value="" />
           <div class="gender-choice-grid">
             <button type="button" id="btn-gender-boy" class="gender-btn" onclick="selectGender('Boy')">
-              <span class="g-icon">👦</span>
-              <span class="g-label">BOY (বালক)</span>
+              <span class="g-icon">👦</span><span class="g-label">BOY (বালক)</span>
             </button>
             <button type="button" id="btn-gender-girl" class="gender-btn" onclick="selectGender('Girl')">
-              <span class="g-icon">👧</span>
-              <span class="g-label">GIRL (বালিকা)</span>
+              <span class="g-icon">👧</span><span class="g-label">GIRL (বালিকা)</span>
             </button>
           </div>
         </div>
@@ -358,66 +348,10 @@
           <div id="games-grid" class="games-grid"></div>
           <div style="margin-top:14px;">
             <button class="btn btn-primary" style="width:100%; padding:14px; font-size:1.1rem;" onclick="submitRegistration()">
-              ✅ SUBMIT & GENERATE CHEST NO
+              ✅ SUBMIT &amp; GENERATE CHEST NO
             </button>
           </div>
         </div>
-      </div>
-
-      <!-- MANUAL REGISTRATION SECTION (For MB, MG & Any Student Missing From Sheet) -->
-      <hr style="border:none; border-top:2px dashed #cbd5e1; margin:22px 0 16px;">
-      <div style="background:#f8fafc; border:2px solid #cbd5e1; border-radius:14px; padding:16px;">
-        <h3 style="margin:0 0 6px; color:#0f172a;">✍️ Manual Entry (Mini Boys MB, Mini Girls MG & Missing Students)</h3>
-        <p style="margin:0 0 12px; font-size:0.86rem; color:#475569;">
-          Use this section if a student is in <strong>MB / MG</strong> or not found in the uploaded sheet. Chest Numbers are still auto-generated with zero duplicates.
-        </p>
-
-        <div class="grid-3">
-          <div><label>Student Name *</label><input id="m-name" placeholder="Full Student Name" /></div>
-          <div><label>Class *</label><input id="m-class" placeholder="e.g. V" /></div>
-          <div><label>Section</label><input id="m-sec" placeholder="e.g. A" /></div>
-          <div><label>Roll No</label><input id="m-roll" placeholder="e.g. 12" /></div>
-          <div><label>Date of Birth</label><input id="m-dob" type="date" /></div>
-          <div><label>Father Name</label><input id="m-father" placeholder="Father Name" /></div>
-          <div><label>Contact No</label><input id="m-contact" placeholder="Mobile Number" /></div>
-          <div>
-            <label>Category *</label>
-            <select id="m-cat" onchange="renderManualGames()">
-              <option value="MB">Mini Boys (MB)</option>
-              <option value="MG">Mini Girls (MG)</option>
-              <option value="SJB">Sub Junior Boys (SJB)</option>
-              <option value="SJG">Sub Junior Girls (SJG)</option>
-              <option value="JB">Junior Boys (JB)</option>
-              <option value="JG">Junior Girls (JG)</option>
-              <option value="SB">Senior Boys (SB)</option>
-              <option value="SG">Senior Girls (SG)</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;">
-          <label>Select Gender (Tap Large Icon)</label>
-          <input id="m-gender" type="hidden" value="Boy" />
-          <div class="gender-choice-grid">
-            <button type="button" id="m-btn-boy" class="gender-btn selected-boy" onclick="selectManualGender('Boy')">
-              <span class="g-icon">👦</span>
-              <span class="g-label">BOY (বালক)</span>
-            </button>
-            <button type="button" id="m-btn-girl" class="gender-btn" onclick="selectManualGender('Girl')">
-              <span class="g-icon">👧</span>
-              <span class="g-label">GIRL (বালিকা)</span>
-            </button>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;">
-          <label>Select Games (<span id="m-games-limit-note"></span>)</label>
-          <div id="m-games-grid" class="games-grid"></div>
-        </div>
-
-        <button class="btn btn-success" style="width:100%; margin-top:14px; padding:14px; font-size:1.05rem;" onclick="submitManualRegistration()">
-          ✅ SUBMIT MANUAL ENTRY & GENERATE CHEST NO
-        </button>
       </div>
     </section>
 
@@ -432,12 +366,12 @@
       </div>
 
       <div class="admin-tabs">
-        <button class="admin-tab active" onclick="switchAdminTab('general', this)">⚙️ General & Notice</button>
+        <button class="admin-tab active" onclick="switchAdminTab('general', this)">⚙️ General &amp; Notice</button>
         <button class="admin-tab" onclick="switchAdminTab('editpart', this)">✏️ Edit Participant</button>
         <button class="admin-tab" onclick="switchAdminTab('calc', this)">🧮 Calculator</button>
-        <button class="admin-tab" onclick="switchAdminTab('staff', this)">👥 Staff, Posts & Order</button>
-        <button class="admin-tab" onclick="switchAdminTab('results', this)">🏆 Results & Passwords</button>
-        <button class="admin-tab" onclick="switchAdminTab('exports', this)">📦 Export & Print</button>
+        <button class="admin-tab" onclick="switchAdminTab('staff', this)">👥 Staff, Posts &amp; Order</button>
+        <button class="admin-tab" onclick="switchAdminTab('results', this)">🏆 Results &amp; Passwords</button>
+        <button class="admin-tab" onclick="switchAdminTab('exports', this)">📦 Export &amp; Print</button>
       </div>
 
       <!-- TAB 1: General & Notice -->
@@ -454,18 +388,17 @@
           <label>Scrolling Notice Text (visible to everyone at the top)</label>
           <input id="adm-notice" placeholder="e.g. All participants must report 15 minutes before their event!" />
         </div>
-        <h3 style="margin-top:16px;">Category DOB Ranges, Print Colors & Games</h3>
+        <h3 style="margin-top:16px;">Category DOB Ranges, Print Colors &amp; Games</h3>
         <div id="adm-categories"></div>
         <button class="btn btn-primary" style="margin-top:12px;" onclick="saveAdminSettings()">💾 Save All Settings</button>
       </div>
 
-      <!-- TAB 2: Edit Participant Enrolled Events -->
+      <!-- TAB 2: Edit Participant -->
       <div id="adm-tab-editpart" class="hidden">
         <h3 style="margin-top:0;">Edit Registered Participant's Events</h3>
         <label>Search Registered Student by Chest No, Name, or Student Code</label>
         <input id="ep-search" placeholder="e.g. 105 or ABDUR or 6137..." oninput="filterRegisteredForEdit()" />
         <div id="ep-results" class="search-results hidden"></div>
-
         <div id="ep-editor" class="hidden" style="margin-top:12px; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px;">
           <div id="ep-info" style="margin-bottom:10px; font-size:0.95rem;"></div>
           <label>Select Updated Events for this Participant</label>
@@ -474,13 +407,13 @@
         </div>
       </div>
 
-      <!-- TAB 3: Participant Calculator -->
+      <!-- TAB 3: Calculator -->
       <div id="adm-tab-calc" class="hidden">
-        <h3 style="margin-top:0;">Category-Wise & Event-Wise Participant Calculator</h3>
+        <h3 style="margin-top:0;">Category-Wise &amp; Event-Wise Participant Calculator</h3>
         <div id="calc-output"></div>
       </div>
 
-      <!-- TAB 4: Staff (with CSV Upload), Posts & Event Order -->
+      <!-- TAB 4: Staff, Posts & Event Order -->
       <div id="adm-tab-staff" class="hidden">
         <h3 style="margin-top:0;">1. Staff List (Manual Add or CSV Upload)</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -496,7 +429,7 @@
         <div id="staff-list-box" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:14px 0;">
-        <h3>2. Sports Day Posts & Staff Assignment</h3>
+        <h3>2. Sports Day Posts &amp; Staff Assignment</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
           <input id="new-post-name" placeholder="Post Title (e.g. Chief Starter, Timekeeper)" style="flex:1; min-width:200px;" />
           <button class="btn btn-primary" onclick="addSportsPost()">+ Create Post</button>
@@ -505,7 +438,7 @@
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:14px 0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <h3 style="margin:0;">3. Event Order, Staff Assignment & In-Charge Password</h3>
+          <h3 style="margin:0;">3. Event Order, Staff Assignment &amp; In-Charge Password</h3>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-dark btn-sm" onclick="printEventOrder()">🖨️ Print Event Order</button>
             <button class="btn btn-primary btn-sm" onclick="saveAdminSettings()">💾 Save Changes</button>
@@ -515,13 +448,8 @@
           <table>
             <thead>
               <tr>
-                <th style="width:70px;">Order #</th>
-                <th>Category</th>
-                <th>Event / Game</th>
-                <th>Bengali Event Name (ঘোষণার জন্য)</th>
-                <th>Time (optional)</th>
-                <th>Assigned Teacher</th>
-                <th>In-Charge Password</th>
+                <th style="width:70px;">Order #</th><th>Category</th><th>Event / Game</th>
+                <th>Bengali Event Name (ঘোষণার জন্য)</th><th>Time (optional)</th><th>Assigned Teacher</th><th>In-Charge Password</th>
               </tr>
             </thead>
             <tbody id="event-order-tbody"></tbody>
@@ -538,37 +466,28 @@
         <div class="table-wrap" style="max-height:420px; margin-top:10px;">
           <table>
             <thead>
-              <tr>
-                <th>Event Key</th><th>1st Place</th><th>2nd Place</th><th>3rd Place</th><th>Updated At</th><th>Actions</th>
-              </tr>
+              <tr><th>Event Key</th><th>1st Place</th><th>2nd Place</th><th>3rd Place</th><th>Updated At</th><th>Actions</th></tr>
             </thead>
             <tbody id="results-record-tbody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- TAB 6: Exports & Chest Printing -->
+      <!-- TAB 6: Exports, Bulk Print & Chest Numbers -->
       <div id="adm-tab-exports" class="hidden">
-        <h3 style="margin-top:0;">Export Event-Wise Lists (PDF & Excel)</h3>
+        <h3 style="margin-top:0;">Export Event-Wise Lists (PDF &amp; Excel)</h3>
         <div class="grid-2">
           <div>
             <label>Filter Category</label>
             <select id="exp-cat" onchange="populateExportGames()">
               <option value="ALL">All Categories</option>
-              <option value="MB">Mini Boys (MB)</option>
-              <option value="MG">Mini Girls (MG)</option>
-              <option value="SJB">Sub Junior Boys (SJB)</option>
-              <option value="JB">Junior Boys (JB)</option>
-              <option value="SB">Senior Boys (SB)</option>
-              <option value="SJG">Sub Junior Girls (SJG)</option>
-              <option value="JG">Junior Girls (JG)</option>
-              <option value="SG">Senior Girls (SG)</option>
+              <option value="MB">Mini Boys (MB)</option><option value="MG">Mini Girls (MG)</option>
+              <option value="SJB">Sub Junior Boys (SJB)</option><option value="SJG">Sub Junior Girls (SJG)</option>
+              <option value="JB">Junior Boys (JB)</option><option value="JG">Junior Girls (JG)</option>
+              <option value="SB">Senior Boys (SB)</option><option value="SG">Senior Girls (SG)</option>
             </select>
           </div>
-          <div>
-            <label>Filter Event / Game</label>
-            <select id="exp-game"><option value="ALL">All Events</option></select>
-          </div>
+          <div><label>Filter Event / Game</label><select id="exp-game"><option value="ALL">All Events</option></select></div>
         </div>
         <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-info" onclick="previewFilteredList()">👁️ Preview Filtered List</button>
@@ -576,9 +495,18 @@
           <button class="btn btn-dark" onclick="exportEventPDF()">📄 Export Filtered PDF</button>
         </div>
 
-        <div style="margin-top:12px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">
-          <div style="font-weight:800; color:#1e3a8a; margin-bottom:8px;">📦 Master Export (ALL Category-Wise & ALL Event-Wise Lists)</div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div style="margin-top:14px; padding:14px; background:#eff6ff; border:2px solid #93c5fd; border-radius:12px;">
+          <div style="font-weight:900; color:#1e3a8a; margin-bottom:4px;">🖨️ Bulk Print Section (Category-Wise &amp; Event-Wise A4 Sheets)</div>
+          <div style="font-size:0.84rem; color:#334155; margin-bottom:10px;">
+            Generates every Category Master List and every Event Sheet on A4 portrait with detailed Title, QR Code (scan for PIN-protected online result entry), 3 performance columns, blank Result Summary box, In-Charge signatures, page break per event, and small footer (<code>category_event_page_X_of_Y</code>).
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select id="bulk-scope" style="width:auto; min-width:210px; font-weight:700;">
+              <option value="BOTH">All Categories + All Events</option>
+              <option value="EVENTS">Event-Wise Sheets Only (with QR)</option>
+              <option value="CATS">Category Master Lists Only</option>
+            </select>
+            <button class="btn btn-warning" onclick="bulkPrintAllEventsWithQR()">🖨️ Bulk Print ALL Sheets (A4 + QR + Result Box)</button>
             <button class="btn btn-info" onclick="previewAllLists()">👁️ Preview ALL Lists</button>
             <button class="btn btn-success" onclick="exportAllExcel()">📚 Export ALL Lists (Excel)</button>
             <button class="btn btn-dark" onclick="exportAllPDF()">📑 Export ALL Lists (PDF with Page No)</button>
@@ -592,14 +520,10 @@
             <label>Select Category to Print</label>
             <select id="print-cat">
               <option value="ALL">All Categories (Sorted 1, 2, 3...)</option>
-              <option value="MB">Mini Boys (MB)</option>
-              <option value="MG">Mini Girls (MG)</option>
-              <option value="SJB">Sub Junior Boys (SJB)</option>
-              <option value="JB">Junior Boys (JB)</option>
-              <option value="SB">Senior Boys (SB)</option>
-              <option value="SJG">Sub Junior Girls (SJG)</option>
-              <option value="JG">Junior Girls (JG)</option>
-              <option value="SG">Senior Girls (SG)</option>
+              <option value="MB">Mini Boys (MB)</option><option value="MG">Mini Girls (MG)</option>
+              <option value="SJB">Sub Junior Boys (SJB)</option><option value="SJG">Sub Junior Girls (SJG)</option>
+              <option value="JB">Junior Boys (JB)</option><option value="JG">Junior Girls (JG)</option>
+              <option value="SB">Senior Boys (SB)</option><option value="SG">Senior Girls (SG)</option>
             </select>
           </div>
           <button class="btn btn-info" onclick="previewChestNumbers()">👁️ Preview Chest Numbers</button>
@@ -610,9 +534,67 @@
     </section>
   </div>
 
+  <!-- MANUAL ENTRY OVERLAY MODAL (Opened from Home Button) -->
+  <div id="manual-entry-modal" class="modal-bg hidden">
+    <div class="modal modal-wide" style="max-width:740px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" style="width:48px;height:48px;border-radius:10px;object-fit:contain;background:#f8fafc;padding:3px;border:1px solid #cbd5e1;" alt="Logo" />
+          <div>
+            <h3 style="margin:0;">✍️ Manual Entry (MB, MG &amp; Missing Students)</h3>
+            <small style="color:#64748b;">Mandatory fields (<span class="req">*</span>): Student Name, Class, Section, Roll No, Category &amp; Game. Chest No auto-generated without duplicates.</small>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeManualEntryModal()">✖ Close</button>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Student Name <span class="req">*</span></label><input id="m-name" placeholder="Full Student Name" /></div>
+        <div><label>Class <span class="req">*</span></label><input id="m-class" placeholder="e.g. V" /></div>
+        <div><label>Section <span class="req">*</span></label><input id="m-sec" placeholder="e.g. A" /></div>
+        <div><label>Roll No <span class="req">*</span></label><input id="m-roll" placeholder="e.g. 12" /></div>
+        <div><label>Date of Birth</label><input id="m-dob" type="date" /></div>
+        <div><label>Father Name</label><input id="m-father" placeholder="Father Name" /></div>
+        <div><label>Contact No</label><input id="m-contact" placeholder="Mobile Number" /></div>
+        <div>
+          <label>Category <span class="req">*</span></label>
+          <select id="m-cat" onchange="renderManualGames()">
+            <option value="MB">Mini Boys (MB)</option><option value="MG">Mini Girls (MG)</option>
+            <option value="SJB">Sub Junior Boys (SJB)</option><option value="SJG">Sub Junior Girls (SJG)</option>
+            <option value="JB">Junior Boys (JB)</option><option value="JG">Junior Girls (JG)</option>
+            <option value="SB">Senior Boys (SB)</option><option value="SG">Senior Girls (SG)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Select Gender (Tap Large Icon) <span class="req">*</span></label>
+        <input id="m-gender" type="hidden" value="Boy" />
+        <div class="gender-choice-grid">
+          <button type="button" id="m-btn-boy" class="gender-btn selected-boy" onclick="selectManualGender('Boy')">
+            <span class="g-icon">👦</span><span class="g-label">BOY (বালক)</span>
+          </button>
+          <button type="button" id="m-btn-girl" class="gender-btn" onclick="selectManualGender('Girl')">
+            <span class="g-icon">👧</span><span class="g-label">GIRL (বালিকা)</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Select Games <span class="req">*</span> (<span id="m-games-limit-note"></span>)</label>
+        <div id="m-games-grid" class="games-grid"></div>
+      </div>
+
+      <button class="btn btn-success" style="width:100%; margin-top:14px; padding:14px; font-size:1.05rem;" onclick="submitManualRegistration()">
+        ✅ SUBMIT MANUAL ENTRY &amp; GENERATE CHEST NO
+      </button>
+    </div>
+  </div>
+
   <!-- Confirmation Modal (Registration Success) -->
   <div id="confirm-modal" class="modal-bg hidden">
     <div class="modal">
+      <img class="modal-logo-gif" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="Logo" />
       <div style="font-weight:700; color:#16a34a;">✅ REGISTRATION SUCCESSFUL</div>
       <div class="huge-chest" id="m-chest">101</div>
       <div id="m-cat" style="font-weight:800; margin-bottom:10px;"></div>
@@ -625,20 +607,13 @@
   <div id="cat-list-modal" class="modal-bg hidden">
     <div class="modal modal-wide">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <div>
-          <h2 id="cl-title" style="margin:0;">Category List</h2>
-          <small id="cl-subtitle" style="color:#64748b;"></small>
-        </div>
+        <div><h2 id="cl-title" style="margin:0;">Category List</h2><small id="cl-subtitle" style="color:#64748b;"></small></div>
         <button class="btn btn-outline btn-sm" onclick="closeCatListModal()">✖ Close</button>
       </div>
       <input id="cl-search" type="text" placeholder="Filter by Chest No, Name, Class, Roll or Game..." oninput="renderCatListRows()" style="margin-top:10px;" />
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>SL</th><th>Chest No</th><th>Student Name</th><th>Class-Sec (Roll)</th><th>Student Code</th><th>DOB</th><th>Enrolled Games</th>
-            </tr>
-          </thead>
+          <thead><tr><th>SL</th><th>Chest No</th><th>Student Name</th><th>Class-Sec (Roll)</th><th>Student Code</th><th>DOB</th><th>Enrolled Games</th></tr></thead>
           <tbody id="cl-tbody"></tbody>
         </table>
       </div>
@@ -649,10 +624,7 @@
   <div id="chest-preview-modal" class="modal-bg hidden">
     <div class="modal modal-wide" style="max-width:860px; background:#e2e8f0;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <div>
-          <h3 style="margin:0;">👁️ A4 Chest Number Print Preview (2 per page)</h3>
-          <small id="cp-subtitle" style="color:#475569;"></small>
-        </div>
+        <div><h3 style="margin:0;">👁️ A4 Chest Number Print Preview (2 per page)</h3><small id="cp-subtitle" style="color:#475569;"></small></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-dark btn-sm" onclick="closeChestPreview(); printChestNumbers();">🖨️ Print Now</button>
           <button class="btn btn-danger btn-sm" onclick="closeChestPreview(); downloadChestNumbersPDF();">📄 Download PDF</button>
@@ -667,10 +639,7 @@
   <div id="list-preview-modal" class="modal-bg hidden">
     <div class="modal modal-wide" style="max-width:960px; background:#e2e8f0;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <div>
-          <h3 id="lp-title" style="margin:0;">👁️ List Print Preview</h3>
-          <small id="lp-subtitle" style="color:#475569;"></small>
-        </div>
+        <div><h3 id="lp-title" style="margin:0;">👁️ List Print Preview</h3><small id="lp-subtitle" style="color:#475569;"></small></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-dark btn-sm" onclick="printFromListPreview()">🖨️ Print</button>
           <button id="lp-pdf-btn" class="btn btn-danger btn-sm">📄 Download PDF</button>
@@ -682,55 +651,110 @@
     </div>
   </div>
 
-  <!-- VERIFIED EVENT IN-CHARGE / ADMIN RESULT UPLOAD MODAL -->
+  <!-- VERIFIED EVENT IN-CHARGE / ADMIN RESULT UPLOAD MODAL (Chest-No Fetch + Dropdown + Perf) -->
   <div id="result-modal" class="modal-bg hidden">
-    <div class="modal" style="text-align:left; max-width:520px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">🏆 Verified Result Upload</h3>
+    <div class="modal" style="text-align:left; max-width:580px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" style="width:40px;height:40px;border-radius:8px;object-fit:contain;" alt="Logo" />
+          <h3 style="margin:0;">🏆 Verified Result Upload</h3>
+        </div>
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('result-modal').classList.add('hidden')">✖</button>
       </div>
       <div class="grid-2" style="margin-top:10px;">
         <div><label>1. Select Category</label><select id="res-cat" onchange="populateResultEventsDropdown()"></select></div>
-        <div><label>2. Select Event / Game</label><select id="res-game"></select></div>
+        <div><label>2. Select Event / Game</label><select id="res-game" onchange="document.getElementById('res-verified-box').classList.add('hidden')"></select></div>
       </div>
       <div style="margin-top:8px;">
         <label>3. Event Password (or Admin PIN)</label>
-        <input id="res-password" type="password" placeholder="Enter event password or Admin PIN" />
+        <input id="res-password" type="password" placeholder="Enter event password or Admin PIN" onkeydown="if(event.key==='Enter') verifyAndLoadEventParticipants();" />
       </div>
       <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="verifyAndLoadEventParticipants()">
-        🔐 Verify PIN & Load Registered Participants
+        🔐 Verify PIN &amp; Load Registered Participants
       </button>
+
       <div id="res-verified-box" class="hidden" style="margin-top:14px; padding-top:12px; border-top:2px dashed #cbd5e1;">
         <div id="res-loaded-info" style="background:#dcfce7; color:#166534; padding:8px 10px; border-radius:8px; font-weight:700; font-size:0.86rem; margin-bottom:10px;"></div>
-        <label>🥇 1st Place Participant (Required)</label>
-        <div class="grid-2" style="margin-bottom:8px;"><select id="res-c1"></select><input id="res-p1" placeholder="Perf / Time (e.g. 12.4s)" /></div>
-        <label>🥈 2nd Place Participant</label>
-        <div class="grid-2" style="margin-bottom:8px;"><select id="res-c2"></select><input id="res-p2" placeholder="Perf / Time (e.g. 12.8s)" /></div>
-        <label>🥉 3rd Place Participant</label>
-        <div class="grid-2" style="margin-bottom:10px;"><select id="res-c3"></select><input id="res-p3" placeholder="Perf / Time (e.g. 13.1s)" /></div>
-        <button class="btn btn-success" style="width:100%;" onclick="previewResultBeforeSubmit()">⚠️ Review & Confirm Before Publishing</button>
+        <div style="font-size:0.8rem; color:#475569; margin-bottom:8px;">Type <strong>Chest No</strong> to auto-fetch candidate name (or choose from the dropdown), then enter Performance data:</div>
+
+        <div class="res-slot-box">
+          <label>🥇 1st Place <span class="req">*</span></label>
+          <div class="res-slot-row">
+            <input id="res-chest-1" type="number" inputmode="numeric" placeholder="Chest No" oninput="onChestInput(1)" />
+            <select id="res-c1" onchange="onDropdownSelect(1)"></select>
+            <input id="res-p1" placeholder="Perf (e.g. 12.4s)" />
+          </div>
+          <div id="res-info-1" class="res-fetch-info"></div>
+        </div>
+
+        <div class="res-slot-box">
+          <label>🥈 2nd Place</label>
+          <div class="res-slot-row">
+            <input id="res-chest-2" type="number" inputmode="numeric" placeholder="Chest No" oninput="onChestInput(2)" />
+            <select id="res-c2" onchange="onDropdownSelect(2)"></select>
+            <input id="res-p2" placeholder="Perf (e.g. 12.8s)" />
+          </div>
+          <div id="res-info-2" class="res-fetch-info"></div>
+        </div>
+
+        <div class="res-slot-box">
+          <label>🥉 3rd Place</label>
+          <div class="res-slot-row">
+            <input id="res-chest-3" type="number" inputmode="numeric" placeholder="Chest No" oninput="onChestInput(3)" />
+            <select id="res-c3" onchange="onDropdownSelect(3)"></select>
+            <input id="res-p3" placeholder="Perf (e.g. 13.1s)" />
+          </div>
+          <div id="res-info-3" class="res-fetch-info"></div>
+        </div>
+
+        <button class="btn btn-success" style="width:100%; padding:12px;" onclick="previewResultBeforeSubmit()">⚠️ Review &amp; Confirm Before Publishing</button>
       </div>
     </div>
   </div>
 
   <!-- FINAL CONFIRMATION WARNING MODAL BEFORE PUBLISHING RESULT -->
   <div id="result-confirm-modal" class="modal-bg hidden">
-    <div class="modal" style="text-align:left; max-width:460px; border:3px solid #f59e0b;">
-      <h3 style="margin:0 0 8px; color:#b45309;">⚠️ চূড়ান্ত সতর্কবার্তা (Final Verification)</h3>
-      <p style="margin:0 0 10px; font-size:0.9rem; color:#334155;">Please verify every Chest Number, Name, and Position carefully before publishing:</p>
+    <div class="modal" style="text-align:left; max-width:480px; border:3px solid #f59e0b;">
+      <img class="modal-logo-gif" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="Logo" />
+      <h3 style="margin:0 0 8px; color:#b45309; text-align:center;">⚠️ চূড়ান্ত সতর্কবার্তা (Final Verification)</h3>
+      <p style="margin:0 0 10px; font-size:0.9rem; color:#334155; text-align:center;">Please verify every Chest Number, Name, Position &amp; Performance before saving to Google Sheet:</p>
       <div id="rcm-summary" style="background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:12px; font-size:0.92rem; line-height:1.6;"></div>
       <div style="display:flex; gap:10px; margin-top:14px;">
         <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('result-confirm-modal').classList.add('hidden')">← Edit</button>
-        <button class="btn btn-success" style="flex:1;" onclick="confirmAndPublishResult()">✅ Confirm & Publish</button>
+        <button class="btn btn-success" style="flex:1;" onclick="confirmAndPublishResult()">✅ Confirm &amp; Save</button>
       </div>
     </div>
   </div>
 
-  <!-- Submitting Warning Overlay -->
+  <!-- SHAREABLE WHATSAPP JPG RESULT CARD MODAL -->
+  <div id="wa-share-modal" class="modal-bg hidden">
+    <div class="modal" style="max-width:520px;">
+      <img class="modal-logo-gif" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="Logo" />
+      <h3 style="margin:0 0 8px; color:#15803d;">✅ Result Saved! Generate JPG &amp; Share to WhatsApp</h3>
+      <div id="wa-result-card">
+        <img id="wa-card-logo" src="" style="width:58px;height:58px;object-fit:contain;background:#fff;border-radius:12px;padding:4px;margin-bottom:6px;" alt="School Logo" />
+        <div id="wa-card-school" style="font-size:1.15rem;font-weight:900;letter-spacing:0.3px;"></div>
+        <div id="wa-card-caption" style="font-size:0.86rem;color:#fde68a;font-weight:700;margin-bottom:8px;"></div>
+        <div id="wa-card-event" style="font-size:1.05rem;font-weight:900;background:#f59e0b;color:#0f172a;padding:7px 12px;border-radius:8px;margin-bottom:10px;"></div>
+        <div id="wa-card-winners"></div>
+        <div id="wa-card-time" style="font-size:0.75rem;opacity:0.85;margin-top:12px;"></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-wa" style="flex:1;" onclick="shareResultJPGToWhatsApp()">📲 Share JPG to WhatsApp</button>
+        <button class="btn btn-primary" onclick="downloadResultJPG()">⬇️ Download JPG</button>
+        <button class="btn btn-outline" onclick="sendWhatsAppText()">💬 Text Only</button>
+        <button class="btn btn-outline" onclick="document.getElementById('wa-share-modal').classList.add('hidden')">Close</button>
+      </div>
+      <small style="display:block; color:#64748b; margin-top:8px;">On mobile phones, "Share JPG to WhatsApp" attaches the JPG directly to your School Sports WhatsApp group. On desktop PCs, it downloads the JPG so you can attach it in WhatsApp Web.</small>
+    </div>
+  </div>
+
+  <!-- Submitting / Waiting Warning Overlay (with Logo GIF) -->
   <div id="submit-loader" class="hidden">
     <div class="loader-box">
+      <img class="modal-logo-gif" src="https://raw.githubusercontent.com/mrinmoyedebnath-sys/scoollogo/main/Gemini_Generated_Gif_7cbddd57516fe78f.gif" alt="Logo" />
       <div class="spinner"></div>
-      <p>চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন</p>
+      <p id="loader-msg">চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন</p>
     </div>
   </div>
 
@@ -778,7 +802,6 @@
     SB: 'সিনিয়র বয়েজ', SG: 'সিনিয়র গার্লস'
   };
 
-  // Default games & DOB ranges matching uploaded Sports 2027.pdf
   const DEFAULT_PDF_DOB_RANGES = {
     MB:  { min: '2016-01-01', max: '2020-12-31', color: '#0369a1', label: 'Mini Boys (MB) - Class V' },
     MG:  { min: '2016-01-01', max: '2020-12-31', color: '#be185d', label: 'Mini Girls (MG) - Class V' },
@@ -803,17 +826,15 @@
   let STATE = {
     settings: {}, students: [], registrations: [], counts: {},
     selectedStudent: null, selectedCategory: '', selectedGames: [],
-    manualSelectedGames: [],
-    activeListCat: '',
-    pendingResult: null,
-    editingParticipant: null, editingGames: []
+    manualSelectedGames: [], activeListCat: '',
+    pendingResult: null, editingParticipant: null, editingGames: [],
+    resVerifiedParticipants: []
   };
 
-  function formatDob(val) {
-    if (!val) return '';
-    return String(val).split('T')[0].split(' ')[0].trim();
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
-
+  function formatDob(val) { return val ? String(val).split('T')[0].split(' ')[0].trim() : ''; }
   function toDirectImageUrl(url) {
     if (!url) return '';
     const u = String(url).trim();
@@ -822,11 +843,9 @@
     }
     return u;
   }
-
   function getCategoryFullName(cat) {
     return (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.label) || CAT_FULL_NAMES[cat] || cat;
   }
-
   function ensureExtendedSettings() {
     const s = STATE.settings;
     if (typeof s.registrationLocked !== 'boolean') s.registrationLocked = false;
@@ -843,23 +862,27 @@
       if (!Array.isArray(s.games[c]) || !s.games[c].length) s.games[c] = [...DEFAULT_PDF_GAMES[c]];
     });
   }
-
   function getAllEventKeys() {
     const arr = [];
-    CATS.forEach(c => { ((STATE.settings.games && STATE.settings.games[c]) || []).forEach(g => arr.push(`${c}||${g}`)); });
+    CATS.forEach(c => ((STATE.settings.games && STATE.settings.games[c]) || []).forEach(g => arr.push(`${c}||${g}`)));
     return arr.sort((a, b) => {
       const oa = Number(STATE.settings.eventMeta?.[a]?.order || 999);
       const ob = Number(STATE.settings.eventMeta?.[b]?.order || 999);
       return oa !== ob ? oa - ob : a.localeCompare(b);
     });
   }
+  function cssSafe(str) { return String(str).replace(/[^a-zA-Z0-9]/g, '_'); }
+  function showLoader(msg) {
+    document.getElementById('loader-msg').textContent = msg || 'অপেক্ষা করুন...';
+    document.getElementById('submit-loader').classList.remove('hidden');
+  }
+  function hideLoader() { document.getElementById('submit-loader').classList.add('hidden'); }
 
   function applyBranding() {
     ensureExtendedSettings();
     const s = STATE.settings;
     document.getElementById('hdr-school').textContent = s.schoolName || 'PATKABARI HIGH SCHOOL (H.S)';
     document.getElementById('hdr-caption').textContent = s.caption || 'Annual School Sports 2027';
-    // Webpage header always uses the new animated GIF logo; PDF/Print uses s.logoUrl
     document.getElementById('hdr-logo').src = WEB_LOGO_GIF;
     document.getElementById('welcome-title').textContent = s.caption || 'বার্ষিক ক্রীড়া প্রতিযোগীতা-২০২৭';
 
@@ -867,16 +890,13 @@
     if (s.noticeText && s.noticeText.trim()) {
       document.getElementById('notice-text').textContent = s.noticeText.trim();
       nBar.classList.remove('hidden');
-    } else {
-      nBar.classList.add('hidden');
-    }
+    } else nBar.classList.add('hidden');
 
     const locked = !!s.registrationLocked;
     document.getElementById('home-lock-banner').classList.toggle('hidden', !locked);
     const regBtn = document.getElementById('home-reg-btn');
     regBtn.classList.toggle('locked', locked);
     regBtn.textContent = locked ? '🔒 REGISTRATION LOCKED BY ADMIN' : '🏃‍♂️ নাম নেবার জন্য এখানে ক্লিক করুন';
-
     const lockToggle = document.getElementById('btn-toggle-lock');
     if (lockToggle) {
       lockToggle.textContent = locked ? '🔓 Unlock Registration' : '🔒 Lock Registration';
@@ -884,15 +904,23 @@
     }
   }
 
+  function showView(id) {
+    ['home', 'register', 'admin', 'live'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== id));
+    if (id === 'register') document.getElementById('search-input').focus();
+  }
   function openTeacherRegistration() {
     if (STATE.settings.registrationLocked) return alert('Registration is currently locked by Admin.');
-    renderManualGames();
     showView('register');
   }
+  function openManualEntryModal() {
+    if (STATE.settings.registrationLocked) return alert('Registration is currently locked by Admin.');
+    renderManualGames();
+    document.getElementById('manual-entry-modal').classList.remove('hidden');
+  }
+  function closeManualEntryModal() { document.getElementById('manual-entry-modal').classList.add('hidden'); }
 
   function renderCounts() {
-    const el = document.getElementById('home-counts');
-    el.innerHTML = CATS.map(c => {
+    document.getElementById('home-counts').innerHTML = CATS.map(c => {
       const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[c]?.color) || '#0f172a';
       return `<div class="cat-card" style="background:${col};" onclick="openCategoryList('${c}')">
         <div style="font-size:0.85rem; opacity:0.95; font-weight:700;">${c}</div>
@@ -908,15 +936,20 @@
       const res = await fetch(`${API_URL}?action=init`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
-      STATE.settings = data.settings;
-      STATE.students = data.students;
-      STATE.counts = data.counts;
-      ensureExtendedSettings();
-      applyBranding();
-      renderCounts();
-      renderManualGames();
+      STATE.settings = data.settings; STATE.students = data.students; STATE.counts = data.counts;
+      ensureExtendedSettings(); applyBranding(); renderCounts(); renderManualGames();
       document.getElementById('welcome-status').textContent = `Loaded ${STATE.students.length} students!`;
       setTimeout(() => document.getElementById('welcome-screen').classList.add('hide'), 250);
+
+      // Auto-open Result Upload if launched via Event Sheet QR code
+      const params = new URLSearchParams(window.location.search);
+      const qrCat = params.get('resCat'), qrGame = params.get('resGame');
+      if (qrCat && qrGame) {
+        setTimeout(() => {
+          openInchargeResultModal(`${qrCat}||${qrGame}`);
+          setTimeout(() => document.getElementById('res-password')?.focus(), 200);
+        }, 450);
+      }
     } catch (err) {
       document.getElementById('welcome-status').textContent = 'Failed to load database. Check your Apps Script URL or refresh.';
     }
@@ -926,26 +959,22 @@
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveSettings', settings: STATE.settings }) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
-    STATE.settings = data.settings;
-    applyBranding();
+    STATE.settings = data.settings; applyBranding();
   }
 
   async function toggleRegistrationLock() {
     STATE.settings.registrationLocked = !STATE.settings.registrationLocked;
-    try {
-      await persistSettings();
-      alert(STATE.settings.registrationLocked ? 'Registration is now LOCKED.' : 'Registration is now UNLOCKED.');
-    } catch (err) { alert('Failed to update lock status: ' + err.message); }
+    try { await persistSettings(); alert(STATE.settings.registrationLocked ? 'Registration is now LOCKED.' : 'Registration is now UNLOCKED.'); }
+    catch (err) { alert('Failed to update lock status: ' + err.message); }
   }
 
-  // LARGE GENDER SELECTION HANDLERS
+  // LARGE GENDER SELECTION
   function selectGender(val) {
     document.getElementById('f-gender').value = val;
     document.getElementById('btn-gender-boy').className = 'gender-btn' + (val === 'Boy' ? ' selected-boy' : '');
     document.getElementById('btn-gender-girl').className = 'gender-btn' + (val === 'Girl' ? ' selected-girl' : '');
     detectCategory();
   }
-
   function selectManualGender(val) {
     document.getElementById('m-gender').value = val;
     document.getElementById('m-btn-boy').className = 'gender-btn' + (val === 'Boy' ? ' selected-boy' : '');
@@ -956,30 +985,23 @@
     renderManualGames();
   }
 
-  // MANUAL REGISTRATION HANDLERS
+  // MANUAL ENTRY OVERLAY (Mandatory: Name, Class, Section, Roll No, Category & Game)
   function renderManualGames() {
     const cat = document.getElementById('m-cat').value;
     const maxG = Number(STATE.settings.maxGames || 3);
     document.getElementById('m-games-limit-note').textContent = `Max ${maxG} games allowed`;
     const list = (STATE.settings.games && STATE.settings.games[cat]) || DEFAULT_PDF_GAMES[cat] || [];
     STATE.manualSelectedGames = [];
-    document.getElementById('m-games-grid').innerHTML = list.map(g => `
-      <div class="game-chip" onclick="toggleManualGame(this, '${g.replace(/'/g, "\\'")}')"><span>⬜</span> <span>${g}</span></div>`).join('');
+    document.getElementById('m-games-grid').innerHTML = list.map(g =>
+      `<div class="game-chip" onclick="toggleManualGame(this, '${g.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"><span>⬜</span> <span>${escHtml(g)}</span></div>`
+    ).join('');
   }
-
   function toggleManualGame(el, game) {
     const maxG = Number(STATE.settings.maxGames || 3);
     const idx = STATE.manualSelectedGames.indexOf(game);
-    if (idx > -1) {
-      STATE.manualSelectedGames.splice(idx, 1);
-      el.classList.remove('selected'); el.firstElementChild.textContent = '⬜';
-    } else {
-      if (STATE.manualSelectedGames.length >= maxG) return alert(`You can select at most ${maxG} games for this student.`);
-      STATE.manualSelectedGames.push(game);
-      el.classList.add('selected'); el.firstElementChild.textContent = '✅';
-    }
+    if (idx > -1) { STATE.manualSelectedGames.splice(idx, 1); el.classList.remove('selected'); el.firstElementChild.textContent = '⬜'; }
+    else { if (STATE.manualSelectedGames.length >= maxG) return alert(`You can select at most ${maxG} games.`); STATE.manualSelectedGames.push(game); el.classList.add('selected'); el.firstElementChild.textContent = '✅'; }
   }
-
   async function submitManualRegistration() {
     if (STATE.settings.registrationLocked) return alert('Registration is locked by Admin.');
     const name = document.getElementById('m-name').value.trim().toUpperCase();
@@ -992,254 +1014,203 @@
     const cat = document.getElementById('m-cat').value;
     const gender = document.getElementById('m-gender').value;
 
-    if (!name || !cls) return alert('Please enter Student Name and Class.');
-    if (!STATE.manualSelectedGames.length) return alert('Select at least 1 game.');
+    if (!name || !cls || !sec || !roll) {
+      return alert('⚠️ Mandatory fields missing!\nPlease enter: Student Name, Class, Section, and Roll No.');
+    }
+    if (!gender) return alert('Please select Gender (Boy or Girl).');
+    if (!STATE.manualSelectedGames.length) return alert('Please select at least 1 game.');
+    if (!dob && !confirm('Date of Birth is blank. Do you want to continue without DOB?')) return;
 
     const payload = {
       studentCode: 'MAN-' + Date.now().toString().slice(-6),
       studentName: name, className: cls, section: sec, rollNo: roll,
-      dob, gender, category: cat, games: STATE.manualSelectedGames,
+      dob: dob || '', gender, category: cat, games: STATE.manualSelectedGames,
       fatherName: father, contactNo: contact, teacherName: 'Manual Entry'
     };
-
-    const loader = document.getElementById('submit-loader');
-    loader.classList.remove('hidden');
+    showLoader('চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন');
     try {
       const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
-      const data = await res.json();
-      loader.classList.add('hidden');
+      const data = await res.json(); hideLoader();
       if (!data.ok) return alert(data.error);
       const rec = data.record;
       STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
-      STATE.registrations.push(rec);
-      renderCounts();
+      STATE.registrations.push(rec); renderCounts();
+      closeManualEntryModal();
       document.getElementById('m-chest').style.color = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
       document.getElementById('m-chest').textContent = rec.chestNo;
       document.getElementById('m-cat').textContent = `${getCategoryFullName(rec.category)} — ${rec.studentName}`;
-      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${rec.studentCode}<br><strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br><strong>DOB / Gender:</strong> ${formatDob(rec.dob)} / ${rec.gender}<br><strong>Enrolled Games:</strong> ${rec.games.join(', ')}`;
+      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${escHtml(rec.studentCode)}<br><strong>Class/Sec/Roll:</strong> ${escHtml(rec.className)}-${escHtml(rec.section)} / Roll ${escHtml(rec.rollNo)}<br><strong>DOB / Gender:</strong> ${formatDob(rec.dob) || '—'} / ${escHtml(rec.gender)}<br><strong>Enrolled Games:</strong> ${escHtml(rec.games.join(', '))}`;
       document.getElementById('confirm-modal').classList.remove('hidden');
-      ['m-name', 'm-class', 'm-sec', 'm-roll', 'm-dob', 'm-father', 'm-contact'].forEach(id => document.getElementById(id).value = '');
+      ['m-name','m-class','m-sec','m-roll','m-dob','m-father','m-contact'].forEach(id => document.getElementById(id).value = '');
       renderManualGames();
-    } catch (err) {
-      loader.classList.add('hidden');
-      alert('Network error: ' + err.message);
-    }
+    } catch (err) { hideLoader(); alert('Network error: ' + err.message); }
   }
 
-  // VOICE ANNOUNCER (Natural Bengali + Title Case English Name)
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-  }
+  // VOICE ANNOUNCER (Natural Bengali + Title-Case English Name)
+  if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   function stopAnnouncement() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
   function pickBestFemaleVoice(langPrefix) {
-    const voices = window.speechSynthesis.getVoices() || [];
-    const matching = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
+    const matching = (window.speechSynthesis.getVoices() || []).filter(v => v.lang.toLowerCase().startsWith(langPrefix));
     if (!matching.length) return null;
-    for (const kw of ['female', 'woman', 'tanisha', 'nabanita', 'bashkar', 'shreya', 'priya', 'swati', 'google']) {
-      const hit = matching.find(v => v.name.toLowerCase().includes(kw));
-      if (hit) return hit;
+    for (const kw of ['female','woman','tanisha','nabanita','bashkar','shreya','priya','swati','google']) {
+      const h = matching.find(v => v.name.toLowerCase().includes(kw)); if (h) return h;
     }
     return matching[0];
   }
-  function formatClassLabel(nameWithClass) {
-    const str = String(nameWithClass || '').trim();
-    const m = str.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-    return m ? { name: m[1].trim(), cls: m[2].trim() } : { name: str, cls: '' };
+  function formatClassLabel(s) {
+    const m = String(s||'').trim().match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+    return m ? { name: m[1].trim(), cls: m[2].trim() } : { name: String(s||'').trim(), cls: '' };
   }
-  function speakQueue(segments) {
-    if (!('speechSynthesis' in window)) return alert('Your browser does not support Text-to-Speech.');
+  function speakQueue(segs) {
+    if (!('speechSynthesis' in window)) return alert('Text-to-Speech not supported.');
     window.speechSynthesis.cancel();
-    const bnVoice = pickBestFemaleVoice('bn');
-    const enVoice = pickBestFemaleVoice('en');
-    segments.forEach(seg => {
-      const u = new SpeechSynthesisUtterance(seg.text);
-      u.lang = seg.lang || 'bn-IN';
-      if (u.lang.startsWith('bn') && bnVoice) u.voice = bnVoice;
-      else if (u.lang.startsWith('en') && enVoice) u.voice = enVoice;
+    const bnV = pickBestFemaleVoice('bn'), enV = pickBestFemaleVoice('en');
+    segs.forEach(seg => {
+      const u = new SpeechSynthesisUtterance(seg.text); u.lang = seg.lang || 'bn-IN';
+      if (u.lang.startsWith('bn') && bnV) u.voice = bnV; else if (u.lang.startsWith('en') && enV) u.voice = enV;
       u.rate = seg.rate || 0.90; u.pitch = seg.pitch || 1.06;
       window.speechSynthesis.speak(u);
     });
   }
-  const CLASS_BN_MAP = { 'V':'পঞ্চম','5':'পঞ্চম','VI':'ষষ্ঠ','6':'ষষ্ঠ','VII':'সপ্তম','7':'সপ্তম','VIII':'অষ্টম','8':'অষ্টম','IX':'নবম','9':'নবম','X':'দশম','10':'দশম','XI':'একাদশ','11':'একাদশ','XII':'দ্বাদশ','12':'দ্বাদশ' };
+  const CLASS_BN_MAP = {'V':'পঞ্চম','5':'পঞ্চম','VI':'ষষ্ঠ','6':'ষষ্ঠ','VII':'সপ্তম','7':'সপ্তম','VIII':'অষ্টম','8':'অষ্টম','IX':'নবম','9':'নবম','X':'দশম','10':'দশম','XI':'একাদশ','11':'একাদশ','XII':'দ্বাদশ','12':'দ্বাদশ'};
   function toBengaliClassPhrase(rawCls) {
     if (!rawCls) return '';
-    const token = String(rawCls).trim().split(/[\s-]+/)[0].toUpperCase();
-    return CLASS_BN_MAP[token] ? `${CLASS_BN_MAP[token]} শ্রেণির` : `${token} শ্রেণির`;
+    const t = String(rawCls).trim().split(/[\s-]+/)[0].toUpperCase();
+    return CLASS_BN_MAP[t] ? `${CLASS_BN_MAP[t]} শ্রেণির` : `${t} শ্রেণির`;
   }
-  function announceEventResult(key) {
+  function buildAnnounceSegments(key) {
     const r = STATE.settings.results && STATE.settings.results[key];
-    if (!r || !r.c1) return alert('No result published for this event.');
-    const [cat, game] = key.split('||');
-    const mode = document.getElementById('announce-lang')?.value || 'bn';
+    if (!r || !r.c1) return [];
+    const [cat, game] = key.split('||'), mode = document.getElementById('announce-lang')?.value || 'bn';
     const bnEvent = (STATE.settings.eventMeta?.[key]?.bnName || '').trim() || game;
     const bnCat = CAT_BN_NATURAL[cat] || CAT_BENGALI_NAMES[cat] || cat;
     const enCat = (CAT_FULL_NAMES[cat] || cat).replace(/\s*\([^)]*\)/g, '');
-    const parseWinner = (chest, rawName) => {
-      const info = formatClassLabel(rawName);
-      let cls = info.cls;
-      if (!cls && chest) { const hit = STATE.registrations.find(x => String(x.chestNo) === String(chest)); if (hit) cls = `${hit.className}-${hit.section}`; }
+    const parseW = (c, n) => {
+      const info = formatClassLabel(n); let cls = info.cls;
+      if (!cls && c) { const h = STATE.registrations.find(x => String(x.chestNo) === String(c)); if (h) cls = `${h.className}-${h.section}`; }
       return { name: info.name, cls };
     };
-    const toTitleCase = (s) => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const tc = (s) => String(s||'').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
     const segs = [];
     if (mode === 'bn') {
       segs.push({ text: `${bnCat}, ${bnEvent} প্রতিযোগিতার ফলাফল।`, lang: 'bn-IN', rate: 0.90, pitch: 1.05 });
-      [['প্রথম', r.c1, r.n1], ['দ্বিতীয়', r.c2, r.n2], ['তৃতীয়', r.c3, r.n3]].forEach(([pos, c, n]) => {
-        if (!c) return; const w = parseWinner(c, n);
-        segs.push({ text: `${pos} হয়েছে ${toBengaliClassPhrase(w.cls)}`, lang: 'bn-IN', rate: 0.89, pitch: 1.05 });
-        segs.push({ text: toTitleCase(w.name), lang: 'en-IN', rate: 0.90, pitch: 1.04 });
+      [['প্রথম', r.c1, r.n1], ['দ্বিতীয়', r.c2, r.n2], ['তৃতীয়', r.c3, r.n3]].forEach(([p, c, n]) => {
+        if (!c) return; const w = parseW(c, n);
+        segs.push({ text: `${p} হয়েছে ${toBengaliClassPhrase(w.cls)}`, lang: 'bn-IN', rate: 0.89, pitch: 1.05 });
+        segs.push({ text: tc(w.name), lang: 'en-IN', rate: 0.90, pitch: 1.04 });
         segs.push({ text: `চেস্ট নাম্বার ${c}।`, lang: 'bn-IN', rate: 0.89, pitch: 1.05 });
       });
       segs.push({ text: 'সকল বিজয়ীকে অনেক অনেক অভিনন্দন।', lang: 'bn-IN', rate: 0.90, pitch: 1.07 });
     } else {
       segs.push({ text: `Results for ${enCat}, ${game}.`, lang: 'en-IN', rate: 0.92, pitch: 1.04 });
-      [['First', r.c1, r.n1], ['Second', r.c2, r.n2], ['Third', r.c3, r.n3]].forEach(([pos, c, n]) => {
-        if (!c) return; const w = parseWinner(c, n);
-        segs.push({ text: `${pos} place goes to ${w.name} ${w.cls ? `of Class ${w.cls}` : ''}, Chest Number ${c}.`, lang: 'en-IN', rate: 0.92, pitch: 1.04 });
+      [['First', r.c1, r.n1], ['Second', r.c2, r.n2], ['Third', r.c3, r.n3]].forEach(([p, c, n]) => {
+        if (!c) return; const w = parseW(c, n);
+        segs.push({ text: `${p} place goes to ${w.name} ${w.cls ? `of Class ${w.cls}` : ''}, Chest Number ${c}.`, lang: 'en-IN', rate: 0.92, pitch: 1.04 });
       });
       segs.push({ text: 'Congratulations to all the winners.', lang: 'en-IN', rate: 0.92, pitch: 1.05 });
     }
+    return segs;
+  }
+  function announceEventResult(key) {
+    const segs = buildAnnounceSegments(key);
+    if (!segs.length) return alert('No result published.');
     speakQueue(segs);
   }
 
   // CATEGORY FULL LIST MODAL
   async function openCategoryList(cat) {
-    STATE.activeListCat = cat;
-    const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.color) || '#0f172a';
-    document.getElementById('cl-title').textContent = getCategoryFullName(cat);
-    document.getElementById('cl-title').style.color = col;
-    document.getElementById('cl-subtitle').textContent = 'Loading latest registrations...';
-    document.getElementById('cl-search').value = '';
+    STATE.activeListCat = cat; const col = (STATE.settings.dobRanges && STATE.settings.dobRanges[cat]?.color) || '#0f172a';
+    document.getElementById('cl-title').textContent = getCategoryFullName(cat); document.getElementById('cl-title').style.color = col;
+    document.getElementById('cl-subtitle').textContent = 'Loading latest registrations...'; document.getElementById('cl-search').value = '';
     document.getElementById('cl-tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;">Loading...</td></tr>';
     document.getElementById('cat-list-modal').classList.remove('hidden');
-    try { await loadRegistrations(); renderCatListRows(); }
-    catch (err) { document.getElementById('cl-subtitle').textContent = 'Error loading list: ' + err.message; }
+    try { await loadRegistrations(); renderCatListRows(); } catch (err) { document.getElementById('cl-subtitle').textContent = 'Error: ' + err.message; }
   }
   function renderCatListRows() {
-    const cat = STATE.activeListCat; const q = document.getElementById('cl-search').value.trim().toLowerCase();
-    const list = STATE.registrations.filter(r => r.category === cat).sort((a, b) => a.chestNo - b.chestNo)
+    const cat = STATE.activeListCat, q = document.getElementById('cl-search').value.trim().toLowerCase();
+    const list = STATE.registrations.filter(r => r.category === cat).sort((a, b) => Number(a.chestNo) - Number(b.chestNo))
       .filter(r => !q || String(r.chestNo).includes(q) || r.studentName.toLowerCase().includes(q) || r.className.toLowerCase().includes(q) || r.rollNo.toLowerCase().includes(q) || r.games.join(', ').toLowerCase().includes(q));
     document.getElementById('cl-subtitle').textContent = `Total shown: ${list.length} student(s)`;
-    document.getElementById('cl-tbody').innerHTML = list.length ? list.map((r, i) => `
-      <tr><td>${i + 1}</td><td><strong>${r.chestNo}</strong></td><td><strong>${r.studentName}</strong></td><td>${r.className}-${r.section} (${r.rollNo})</td><td>${r.studentCode}</td><td>${formatDob(r.dob)}</td><td>${r.games.join(', ')}</td></tr>`).join('')
-      : '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">No registered students found.</td></tr>';
+    document.getElementById('cl-tbody').innerHTML = list.length ? list.map((r, i) => `<tr><td>${i+1}</td><td><strong>${escHtml(r.chestNo)}</strong></td><td><strong>${escHtml(r.studentName)}</strong></td><td>${escHtml(r.className)}-${escHtml(r.section)} (${escHtml(r.rollNo)})</td><td>${escHtml(r.studentCode)}</td><td>${formatDob(r.dob)}</td><td>${escHtml(r.games.join(', '))}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">No registered students found.</td></tr>';
   }
   function closeCatListModal() { document.getElementById('cat-list-modal').classList.add('hidden'); }
 
-  function showView(id) {
-    ['home', 'register', 'admin', 'live'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== id));
-    if (id === 'register') document.getElementById('search-input').focus();
-  }
-
   // TEACHER REGISTRATION (From Sheet)
   function filterStudents() {
-    const q = document.getElementById('search-input').value.trim().toLowerCase();
-    const box = document.getElementById('search-results');
+    const q = document.getElementById('search-input').value.trim().toLowerCase(); const box = document.getElementById('search-results');
     if (!q) { box.classList.add('hidden'); return; }
     const hits = STATE.students.filter(st => st.n.toLowerCase().includes(q) || st.id.toLowerCase().includes(q) || st.r.toLowerCase() === q || st.c.toLowerCase() === q).slice(0, 30);
     box.classList.remove('hidden');
-    box.innerHTML = hits.length ? hits.map(st => `<div class="student-item" onclick='selectStudent(${JSON.stringify(st).replace(/'/g, "&apos;")})'><div><strong>${st.n}</strong><br><small>Code: ${st.id} | Class ${st.c}-${st.s} | Roll ${st.r}</small></div><small>${formatDob(st.d)}</small></div>`).join('') : '<div style="padding:10px;color:#64748b;">No students found. Use Manual Entry below if needed.</div>';
+    box.innerHTML = hits.length ? hits.map(st => `<div class="student-item" onclick='selectStudent(${JSON.stringify(st).replace(/'/g,"&apos;")})'><div><strong>${escHtml(st.n)}</strong><br><small>Code: ${escHtml(st.id)} | Class ${escHtml(st.c)}-${escHtml(st.s)} | Roll ${escHtml(st.r)}</small></div><small>${formatDob(st.d)}</small></div>`).join('') : '<div style="padding:10px;color:#64748b;">No students found. Use the Manual Entry button on the Home page.</div>';
   }
   function selectStudent(st) {
     STATE.selectedStudent = st; STATE.selectedGames = [];
-    document.getElementById('search-results').classList.add('hidden');
-    document.getElementById('student-form').classList.remove('hidden');
-    document.getElementById('f-name').textContent = st.n;
-    document.getElementById('f-code').textContent = st.id;
-    document.getElementById('f-csr').textContent = `${st.c} - ${st.s} / Roll ${st.r}`;
-    document.getElementById('f-father').textContent = st.f;
-    document.getElementById('f-dob').value = formatDob(st.d);
-    document.getElementById('f-gender').value = '';
-    document.getElementById('btn-gender-boy').className = 'gender-btn';
-    document.getElementById('btn-gender-girl').className = 'gender-btn';
-    document.getElementById('cat-overlay').classList.add('hidden');
-    document.getElementById('games-section').classList.add('hidden');
+    document.getElementById('search-results').classList.add('hidden'); document.getElementById('student-form').classList.remove('hidden');
+    document.getElementById('f-name').textContent = st.n; document.getElementById('f-code').textContent = st.id;
+    document.getElementById('f-csr').textContent = `${st.c} - ${st.s} / Roll ${st.r}`; document.getElementById('f-father').textContent = st.f;
+    document.getElementById('f-dob').value = formatDob(st.d); document.getElementById('f-gender').value = '';
+    document.getElementById('btn-gender-boy').className = 'gender-btn'; document.getElementById('btn-gender-girl').className = 'gender-btn';
+    document.getElementById('cat-overlay').classList.add('hidden'); document.getElementById('games-section').classList.add('hidden');
   }
   function detectCategory() {
-    const dob = document.getElementById('f-dob').value;
-    const gender = document.getElementById('f-gender').value;
-    const overlay = document.getElementById('cat-overlay');
-    const gamesSec = document.getElementById('games-section');
+    const dob = document.getElementById('f-dob').value, gender = document.getElementById('f-gender').value;
+    const overlay = document.getElementById('cat-overlay'), gamesSec = document.getElementById('games-section');
     if (!dob || !gender) { overlay.classList.add('hidden'); gamesSec.classList.add('hidden'); return; }
-    const pool = gender === 'Boy' ? ['SJB', 'JB', 'SB'] : ['SJG', 'JG', 'SG'];
+    const pool = gender === 'Boy' ? ['SJB','JB','SB'] : ['SJG','JG','SG'];
     const matched = pool.find(cat => { const r = STATE.settings.dobRanges[cat]; return r && dob >= r.min && dob <= r.max; });
-    if (!matched) {
-      STATE.selectedCategory = ''; overlay.style.background = '#dc2626';
-      overlay.textContent = '⚠️ DOB is outside all configured category ranges!';
-      overlay.classList.remove('hidden'); gamesSec.classList.add('hidden'); return;
-    }
-    STATE.selectedCategory = matched;
-    overlay.style.background = STATE.settings.dobRanges[matched].color || '#1e3a8a';
-    overlay.textContent = `Eligible Category: ${getCategoryFullName(matched)}`;
-    overlay.classList.remove('hidden'); renderGames(matched); gamesSec.classList.remove('hidden');
+    if (!matched) { STATE.selectedCategory = ''; overlay.style.background = '#dc2626'; overlay.textContent = '⚠️ DOB is outside all configured category ranges!'; overlay.classList.remove('hidden'); gamesSec.classList.add('hidden'); return; }
+    STATE.selectedCategory = matched; overlay.style.background = STATE.settings.dobRanges[matched].color || '#1e3a8a';
+    overlay.textContent = `Eligible Category: ${getCategoryFullName(matched)}`; overlay.classList.remove('hidden');
+    renderGames(matched); gamesSec.classList.remove('hidden');
   }
   function renderGames(cat) {
-    const maxG = Number(STATE.settings.maxGames || 3);
-    document.getElementById('games-limit-note').textContent = `Max ${maxG} games allowed`;
-    const list = (STATE.settings.games && STATE.settings.games[cat]) || [];
+    const maxG = Number(STATE.settings.maxGames || 3); document.getElementById('games-limit-note').textContent = `Max ${maxG} games allowed`;
     STATE.selectedGames = [];
-    document.getElementById('games-grid').innerHTML = list.map(g => `<div class="game-chip" onclick="toggleGame(this, '${g.replace(/'/g, "\\'")}')"><span>⬜</span> <span>${g}</span></div>`).join('');
+    document.getElementById('games-grid').innerHTML = ((STATE.settings.games && STATE.settings.games[cat]) || []).map(g => `<div class="game-chip" onclick="toggleGame(this, '${g.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"><span>⬜</span> <span>${escHtml(g)}</span></div>`).join('');
   }
   function toggleGame(el, game) {
-    const maxG = Number(STATE.settings.maxGames || 3);
-    const idx = STATE.selectedGames.indexOf(game);
+    const maxG = Number(STATE.settings.maxGames || 3), idx = STATE.selectedGames.indexOf(game);
     if (idx > -1) { STATE.selectedGames.splice(idx, 1); el.classList.remove('selected'); el.firstElementChild.textContent = '⬜'; }
-    else { if (STATE.selectedGames.length >= maxG) return alert(`You can select at most ${maxG} games for this student.`); STATE.selectedGames.push(game); el.classList.add('selected'); el.firstElementChild.textContent = '✅'; }
+    else { if (STATE.selectedGames.length >= maxG) return alert(`Max ${maxG} games allowed.`); STATE.selectedGames.push(game); el.classList.add('selected'); el.firstElementChild.textContent = '✅'; }
   }
   async function submitRegistration() {
-    if (STATE.settings.registrationLocked) return alert('Registration is locked by Admin.');
-    if (!STATE.selectedStudent || !STATE.selectedCategory) return alert('Select student, DOB, and Gender.');
-    if (!STATE.selectedGames.length) return alert('Select at least 1 game.');
-    const payload = {
-      studentCode: STATE.selectedStudent.id, studentName: STATE.selectedStudent.n,
-      className: STATE.selectedStudent.c, section: STATE.selectedStudent.s,
-      rollNo: STATE.selectedStudent.r, dob: document.getElementById('f-dob').value,
-      gender: document.getElementById('f-gender').value, category: STATE.selectedCategory,
-      games: STATE.selectedGames, fatherName: STATE.selectedStudent.f,
-      contactNo: STATE.selectedStudent.p, teacherName: 'Teacher'
-    };
-    const loader = document.getElementById('submit-loader'); loader.classList.remove('hidden');
+    if (STATE.settings.registrationLocked) return alert('Registration is locked.');
+    if (!STATE.selectedStudent || !STATE.selectedCategory || !STATE.selectedGames.length) return alert('Select student, DOB, Gender, and at least 1 game.');
+    const payload = { studentCode: STATE.selectedStudent.id, studentName: STATE.selectedStudent.n, className: STATE.selectedStudent.c, section: STATE.selectedStudent.s, rollNo: STATE.selectedStudent.r, dob: document.getElementById('f-dob').value, gender: document.getElementById('f-gender').value, category: STATE.selectedCategory, games: STATE.selectedGames, fatherName: STATE.selectedStudent.f, contactNo: STATE.selectedStudent.p, teacherName: 'Teacher' };
+    showLoader('চেস্ট নাম্বার জেনারেট করা হচ্ছে , অপেক্ষা করুন এবং দেখে নিয়ে ছাত্র/ ছাত্রিটিকে জানিয়ে দিন এবং তাকে লিখে নিতে বলুন');
     try {
       const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', payload }) });
-      const data = await res.json(); loader.classList.add('hidden');
-      if (!data.ok) return alert(data.error);
-      const rec = data.record;
-      STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1;
-      STATE.registrations.push(rec); renderCounts();
+      const data = await res.json(); hideLoader(); if (!data.ok) return alert(data.error);
+      const rec = data.record; STATE.counts[rec.category] = (STATE.counts[rec.category] || 0) + 1; STATE.registrations.push(rec); renderCounts();
       document.getElementById('m-chest').style.color = STATE.settings.dobRanges[rec.category]?.color || '#0f172a';
       document.getElementById('m-chest').textContent = rec.chestNo;
       document.getElementById('m-cat').textContent = `${getCategoryFullName(rec.category)} — ${rec.studentName}`;
-      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${rec.studentCode}<br><strong>Class/Sec/Roll:</strong> ${rec.className}-${rec.section} / Roll ${rec.rollNo}<br><strong>DOB / Gender:</strong> ${formatDob(rec.dob)} / ${rec.gender}<br><strong>Enrolled Games:</strong> ${rec.games.join(', ')}`;
+      document.getElementById('m-details').innerHTML = `<strong>Student Code:</strong> ${escHtml(rec.studentCode)}<br><strong>Class/Sec/Roll:</strong> ${escHtml(rec.className)}-${escHtml(rec.section)} / Roll ${escHtml(rec.rollNo)}<br><strong>DOB / Gender:</strong> ${formatDob(rec.dob)} / ${escHtml(rec.gender)}<br><strong>Enrolled Games:</strong> ${escHtml(rec.games.join(', '))}`;
       document.getElementById('confirm-modal').classList.remove('hidden');
-    } catch (err) { loader.classList.add('hidden'); alert('Network error: ' + err.message); }
+    } catch (err) { hideLoader(); alert('Network error: ' + err.message); }
   }
-  function closeModal() {
-    document.getElementById('confirm-modal').classList.add('hidden');
-    document.getElementById('search-input').value = '';
-    document.getElementById('student-form').classList.add('hidden');
-    document.getElementById('search-input').focus();
-  }
+  function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); document.getElementById('search-input').value = ''; document.getElementById('student-form').classList.add('hidden'); document.getElementById('search-input').focus(); }
 
   // LIVE BOARD + FILTERS + ANNOUNCE ALL
   let LIVE_FILTER = 'ALL';
   async function openLiveView() { showView('live'); await refreshLiveBoard(); }
   function setLiveFilter(mode) { LIVE_FILTER = mode; renderLiveBoardList(); }
   function announceAllCompleted() {
-    const keys = getAllEventKeys(); const results = STATE.settings.results || {};
+    const keys = getAllEventKeys(), results = STATE.settings.results || {};
     const doneKeys = keys.filter(k => results[k] && results[k].c1).sort((a, b) => new Date(results[b].updatedAt || 0) - new Date(results[a].updatedAt || 0));
-    if (!doneKeys.length) return alert('No completed results to announce yet.');
-    doneKeys.forEach(k => announceEventResult(k));
+    if (!doneKeys.length) return alert('No completed results yet.');
+    const combined = [];
+    doneKeys.forEach(k => combined.push(...buildAnnounceSegments(k)));
+    speakQueue(combined);
   }
   async function refreshLiveBoard() {
-    const res = await fetch(`${API_URL}?action=getSettings`);
-    const data = await res.json();
+    const res = await fetch(`${API_URL}?action=getSettings`); const data = await res.json();
     if (data.ok && data.settings) { STATE.settings = data.settings; applyBranding(); }
     renderLiveBoardList();
   }
   function renderLiveBoardList() {
-    const keys = getAllEventKeys(); const results = STATE.settings.results || {};
-    const completedCount = keys.filter(k => results[k] && results[k].c1).length;
-    const pendingCount = Math.max(0, keys.length - completedCount);
+    const keys = getAllEventKeys(), results = STATE.settings.results || {};
+    const completedCount = keys.filter(k => results[k] && results[k].c1).length, pendingCount = Math.max(0, keys.length - completedCount);
     document.getElementById('live-summary').innerHTML = `
       <div onclick="setLiveFilter('ALL')" style="cursor:pointer;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;border:3px solid ${LIVE_FILTER==='ALL'?'#38bdf8':'transparent'};"><div style="font-size:0.8rem;opacity:0.9;">Total Events</div><div style="font-size:1.6rem;font-weight:900;">${keys.length}</div></div>
       <div onclick="setLiveFilter('COMPLETED')" style="cursor:pointer;background:#16a34a;color:#fff;padding:12px;border-radius:10px;text-align:center;border:3px solid ${LIVE_FILTER==='COMPLETED'?'#fef08a':'transparent'};"><div style="font-size:0.8rem;opacity:0.9;">✅ Completed (Tap)</div><div style="font-size:1.6rem;font-weight:900;">${completedCount}</div></div>
@@ -1251,19 +1222,20 @@
       if (da) return -1; if (db) return 1;
       return Number(STATE.settings.eventMeta?.[a]?.order || 999) - Number(STATE.settings.eventMeta?.[b]?.order || 999);
     });
-    let bar = '';
-    if (LIVE_FILTER === 'COMPLETED' && displayKeys.length) bar = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:10px;background:#dcfce7;border:1px solid #86efac;border-radius:10px;flex-wrap:wrap;gap:8px;"><strong style="color:#166534;">Showing all ${displayKeys.length} Completed Event(s)</strong><button class="btn btn-info btn-sm" onclick="announceAllCompleted()">🔊 Announce All Completed</button></div>`;
+    const bar = LIVE_FILTER === 'COMPLETED' && displayKeys.length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:10px;background:#dcfce7;border:1px solid #86efac;border-radius:10px;flex-wrap:wrap;gap:8px;"><strong style="color:#166534;">Showing all ${displayKeys.length} Completed Event(s) (Newest First)</strong><button class="btn btn-info btn-sm" onclick="announceAllCompleted()">🔊 Announce All Completed</button></div>`
+      : (LIVE_FILTER === 'PENDING' ? `<div style="margin-bottom:10px;padding:10px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;"><strong style="color:#92400e;">Showing all ${displayKeys.length} Pending Event(s)</strong></div>` : '');
     document.getElementById('live-events-list').innerHTML = bar + displayKeys.map(k => {
-      const [cat, game] = k.split('||'); const meta = STATE.settings.eventMeta?.[k] || {}; const r = results[k]; const done = !!(r && r.c1);
-      return `<div class="live-card ${done ? 'completed' : ''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong>${meta.order ? `#${meta.order} ` : ''}${game}</strong> — <span style="color:#334155;">${getCategoryFullName(cat)}</span>${meta.time ? `<small style="color:#64748b;"> (${meta.time})</small>` : ''}${done && r.updatedAt ? `<br><small style="color:#15803d;">Updated: ${r.updatedAt}</small>` : ''}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">${done ? `<button class="btn btn-info btn-sm" onclick="announceEventResult('${k.replace(/'/g, "\\'")}')">🔊 Announce</button> <span class="blink-new">RESULT OUT</span> <span class="status-done">COMPLETED</span>` : '<span class="status-wait">UPCOMING</span>'}</div></div>${done ? `<div style="margin-top:8px;font-size:0.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;"><div>🥇 <strong>1st:</strong> Chest ${r.c1} ${r.n1 ? `(${r.n1})` : ''} ${r.p1 ? `[${r.p1}]` : ''}</div><div>🥈 <strong>2nd:</strong> ${r.c2 ? `Chest ${r.c2} ${r.n2 ? `(${r.n2})` : ''} ${r.p2 ? `[${r.p2}]` : ''}` : '—'}</div><div>🥉 <strong>3rd:</strong> ${r.c3 ? `Chest ${r.c3} ${r.n3 ? `(${r.n3})` : ''} ${r.p3 ? `[${r.p3}]` : ''}` : '—'}</div></div>` : ''}</div>`;
+      const [cat, game] = k.split('||'), meta = STATE.settings.eventMeta?.[k] || {}, r = results[k], done = !!(r && r.c1);
+      const ek = k.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return `<div class="live-card ${done ? 'completed' : ''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong>${meta.order ? `#${escHtml(meta.order)} ` : ''}${escHtml(game)}</strong> — <span style="color:#334155;">${escHtml(getCategoryFullName(cat))}</span>${meta.time ? `<small style="color:#64748b;"> (${escHtml(meta.time)})</small>` : ''}${done && r.updatedAt ? `<br><small style="color:#15803d;">Updated: ${escHtml(r.updatedAt)}</small>` : ''}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">${done ? `<button class="btn btn-wa btn-sm" onclick="openWhatsAppResultCard('${ek}')">📲 JPG</button> <button class="btn btn-info btn-sm" onclick="announceEventResult('${ek}')">🔊 Announce</button> <span class="blink-new">RESULT OUT</span> <span class="status-done">COMPLETED</span>` : '<span class="status-wait">UPCOMING</span>'}</div></div>${done ? `<div style="margin-top:8px;font-size:0.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;"><div>🥇 <strong>1st:</strong> Chest ${escHtml(r.c1)} ${r.n1 ? `(${escHtml(r.n1)})` : ''} ${r.p1 ? `[${escHtml(r.p1)}]` : ''}</div><div>🥈 <strong>2nd:</strong> ${r.c2 ? `Chest ${escHtml(r.c2)} ${r.n2 ? `(${escHtml(r.n2)})` : ''} ${r.p2 ? `[${escHtml(r.p2)}]` : ''}` : '—'}</div><div>🥉 <strong>3rd:</strong> ${r.c3 ? `Chest ${escHtml(r.c3)} ${r.n3 ? `(${escHtml(r.n3)})` : ''} ${r.p3 ? `[${escHtml(r.p3)}]` : ''}` : '—'}</div></div>` : ''}</div>`;
     }).join('');
   }
 
-  // RESULT UPLOAD
+  // RESULT UPLOAD WITH CHEST-NO FETCH + DROPDOWN + PERFORMANCE + PREVIEW + WARNING + WHATSAPP JPG
   async function openInchargeResultModal(preselectKey) {
-    if (!STATE.registrations.length) await loadRegistrations();
+    try { await loadRegistrations(); } catch (err) { if (!STATE.registrations.length) return alert('Could not load registrations: ' + err.message); }
     const catSel = document.getElementById('res-cat');
-    catSel.innerHTML = CATS.map(c => `<option value="${c}">${getCategoryFullName(c)}</option>`).join('');
+    catSel.innerHTML = CATS.map(c => `<option value="${c}">${escHtml(getCategoryFullName(c))}</option>`).join('');
     document.getElementById('res-password').value = '';
     document.getElementById('res-verified-box').classList.add('hidden');
     if (preselectKey) { const [pc, pg] = preselectKey.split('||'); catSel.value = pc; populateResultEventsDropdown(pg); }
@@ -1271,45 +1243,266 @@
     document.getElementById('result-modal').classList.remove('hidden');
   }
   function populateResultEventsDropdown(preselectGame) {
-    const cat = document.getElementById('res-cat').value;
-    const sel = document.getElementById('res-game');
-    sel.innerHTML = ((STATE.settings.games && STATE.settings.games[cat]) || []).map(g => `<option value="${g}">${g}</option>`).join('');
+    const cat = document.getElementById('res-cat').value, sel = document.getElementById('res-game');
+    sel.innerHTML = ((STATE.settings.games && STATE.settings.games[cat]) || []).map(g => `<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
     if (preselectGame) sel.value = preselectGame;
     document.getElementById('res-verified-box').classList.add('hidden');
   }
   function verifyAndLoadEventParticipants() {
-    const cat = document.getElementById('res-cat').value; const game = document.getElementById('res-game').value;
-    const key = `${cat}||${game}`; const enteredPw = document.getElementById('res-password').value.trim();
-    const eventPw = (STATE.settings.eventMeta?.[key]?.password || '').trim();
-    if (enteredPw !== String(STATE.settings.adminPin || '2027') && (!eventPw || enteredPw !== eventPw)) return alert('Invalid Event Password or Admin PIN!');
-    const participants = STATE.registrations.filter(r => r.category === cat && r.games.includes(game)).sort((a, b) => a.chestNo - b.chestNo);
+    const cat = document.getElementById('res-cat').value, game = document.getElementById('res-game').value;
+    const key = `${cat}||${game}`, pw = document.getElementById('res-password').value.trim();
+    const evPw = (STATE.settings.eventMeta?.[key]?.password || '').trim();
+    if (pw !== String(STATE.settings.adminPin || '2027') && (!evPw || pw !== evPw)) return alert('Invalid Event Password or Admin PIN!');
+    const participants = STATE.registrations.filter(r => r.category === cat && r.games.includes(game)).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
     if (!participants.length) return alert(`No participants registered for ${cat} — ${game}.`);
-    const opts = '<option value="">-- Select Registered Participant --</option>' + participants.map(p => `<option value="${p.chestNo}">Chest ${p.chestNo} — ${p.studentName} (${p.className}-${p.section})</option>`).join('');
-    ['res-c1','res-c2','res-c3'].forEach(id => document.getElementById(id).innerHTML = opts);
+    STATE.resVerifiedParticipants = participants;
+
+    const opts = '<option value="">-- Or pick participant --</option>' + participants.map(p => `<option value="${p.chestNo}">Chest ${p.chestNo} — ${escHtml(p.studentName)} (${escHtml(p.className)}-${escHtml(p.section)})</option>`).join('');
     const ex = STATE.settings.results[key] || {};
-    document.getElementById('res-c1').value = ex.c1 || ''; document.getElementById('res-p1').value = ex.p1 || '';
-    document.getElementById('res-c2').value = ex.c2 || ''; document.getElementById('res-p2').value = ex.p2 || '';
-    document.getElementById('res-c3').value = ex.c3 || ''; document.getElementById('res-p3').value = ex.p3 || '';
-    document.getElementById('res-loaded-info').textContent = `✅ Verified! ${participants.length} participant(s) loaded.`;
+    [1, 2, 3].forEach(slot => {
+      document.getElementById(`res-c${slot}`).innerHTML = opts;
+      const val = ex[`c${slot}`] || '';
+      document.getElementById(`res-chest-${slot}`).value = val;
+      document.getElementById(`res-c${slot}`).value = val;
+      document.getElementById(`res-p${slot}`).value = ex[`p${slot}`] || '';
+      updateChestFetchStatus(slot, val);
+    });
+    document.getElementById('res-loaded-info').textContent = `✅ Verified! ${participants.length} participant(s) loaded for ${getCategoryFullName(cat)} — ${game}.`;
     document.getElementById('res-verified-box').classList.remove('hidden');
+    document.getElementById('res-chest-1').focus();
+  }
+  function updateChestFetchStatus(slot, rawVal) {
+    const infoEl = document.getElementById(`res-info-${slot}`);
+    const val = String(rawVal || '').trim();
+    if (!val) { infoEl.textContent = ''; infoEl.className = 'res-fetch-info'; return; }
+    const hit = STATE.resVerifiedParticipants.find(p => String(p.chestNo) === val);
+    if (hit) {
+      infoEl.textContent = `✅ ${hit.studentName} | Class ${hit.className}-${hit.section} (Roll ${hit.rollNo})`;
+      infoEl.className = 'res-fetch-info res-fetch-ok';
+      return;
+    }
+    const other = STATE.registrations.find(p => String(p.chestNo) === val);
+    if (other) {
+      infoEl.textContent = `⚠️ Chest ${val} (${other.studentName}) is registered in ${other.category} [${other.games.join(', ')}] — NOT this event!`;
+      infoEl.className = 'res-fetch-info res-fetch-err';
+    } else {
+      infoEl.textContent = `❌ No participant found with Chest No ${val}.`;
+      infoEl.className = 'res-fetch-info res-fetch-err';
+    }
+  }
+  function onChestInput(slot) {
+    const val = document.getElementById(`res-chest-${slot}`).value.trim();
+    const sel = document.getElementById(`res-c${slot}`);
+    const hit = STATE.resVerifiedParticipants.find(p => String(p.chestNo) === val);
+    sel.value = hit ? String(hit.chestNo) : '';
+    updateChestFetchStatus(slot, val);
+  }
+  function onDropdownSelect(slot) {
+    const val = document.getElementById(`res-c${slot}`).value;
+    document.getElementById(`res-chest-${slot}`).value = val;
+    updateChestFetchStatus(slot, val);
   }
   function previewResultBeforeSubmit() {
-    const cat = document.getElementById('res-cat').value; const game = document.getElementById('res-game').value;
-    const c1 = document.getElementById('res-c1').value, c2 = document.getElementById('res-c2').value, c3 = document.getElementById('res-c3').value;
-    if (!c1) return alert('Select 1st Place participant.');
+    const cat = document.getElementById('res-cat').value, game = document.getElementById('res-game').value;
+    const c1 = document.getElementById('res-chest-1').value.trim();
+    const c2 = document.getElementById('res-chest-2').value.trim();
+    const c3 = document.getElementById('res-chest-3').value.trim();
+    if (!c1) return alert('Please enter or select the 1st Place Chest Number.');
+    const validateSlot = (c, label) => {
+      if (!c) return true;
+      if (!STATE.resVerifiedParticipants.some(p => String(p.chestNo) === c)) {
+        alert(`${label} Chest No ${c} is not registered for ${cat} — ${game}!`); return false;
+      }
+      return true;
+    };
+    if (!validateSlot(c1, '1st Place') || !validateSlot(c2, '2nd Place') || !validateSlot(c3, '3rd Place')) return;
     const chosen = [c1, c2, c3].filter(Boolean);
-    if (new Set(chosen).size !== chosen.length) return alert('Cannot select the same Chest Number twice!');
-    const getName = (c) => { if (!c) return ''; const h = STATE.registrations.find(x => String(x.chestNo) === String(c)); return h ? `${h.studentName} (${h.className}-${h.section})` : ''; };
+    if (new Set(chosen).size !== chosen.length) return alert('Cannot enter the same Chest Number for multiple positions!');
+    const getName = (c) => { if (!c) return ''; const h = STATE.resVerifiedParticipants.find(x => String(x.chestNo) === c); return h ? `${h.studentName} (${h.className}-${h.section})` : ''; };
     const p1 = document.getElementById('res-p1').value.trim(), p2 = document.getElementById('res-p2').value.trim(), p3 = document.getElementById('res-p3').value.trim();
     STATE.pendingResult = { key: `${cat}||${game}`, record: { c1, n1: getName(c1), p1, c2, n2: getName(c2), p2, c3, n3: getName(c3), p3, updatedAt: new Date().toLocaleString() } };
-    document.getElementById('rcm-summary').innerHTML = `<strong>Category:</strong> ${getCategoryFullName(cat)}<br><strong>Event:</strong> ${game}<hr style="border:none;border-top:1px solid #fcd34d;margin:6px 0;">🥇 <strong>1st:</strong> Chest ${c1} — ${STATE.pendingResult.record.n1}<br>🥈 <strong>2nd:</strong> ${c2 ? `Chest ${c2} — ${STATE.pendingResult.record.n2}` : '—'}<br>🥉 <strong>3rd:</strong> ${c3 ? `Chest ${c3} — ${STATE.pendingResult.record.n3}` : '—'}`;
+    document.getElementById('rcm-summary').innerHTML = `<strong>Category:</strong> ${escHtml(getCategoryFullName(cat))}<br><strong>Event:</strong> ${escHtml(game)}<hr style="border:none;border-top:1px solid #fcd34d;margin:6px 0;">🥇 <strong>1st:</strong> Chest ${escHtml(c1)} — ${escHtml(STATE.pendingResult.record.n1)} ${p1?`[${escHtml(p1)}]`:''}<br>🥈 <strong>2nd:</strong> ${c2 ? `Chest ${escHtml(c2)} — ${escHtml(STATE.pendingResult.record.n2)} ${p2?`[${escHtml(p2)}]`:''}` : '—'}<br>🥉 <strong>3rd:</strong> ${c3 ? `Chest ${escHtml(c3)} — ${escHtml(STATE.pendingResult.record.n3)} ${p3?`[${escHtml(p3)}]`:''}` : '—'}`;
     document.getElementById('result-confirm-modal').classList.remove('hidden');
   }
   async function confirmAndPublishResult() {
     if (!STATE.pendingResult) return;
-    STATE.settings.results[STATE.pendingResult.key] = STATE.pendingResult.record;
-    try { await persistSettings(); document.getElementById('result-confirm-modal').classList.add('hidden'); document.getElementById('result-modal').classList.add('hidden'); renderResultsTable(); if (!document.getElementById('view-live').classList.contains('hidden')) renderLiveBoardList(); alert('Result published!'); }
-    catch (err) { alert('Error saving result: ' + err.message); }
+    const savedKey = STATE.pendingResult.key;
+    STATE.settings.results[savedKey] = STATE.pendingResult.record;
+    showLoader('ফলাফল Google Sheet-এ সেভ হচ্ছে এবং WhatsApp JPG কার্ড তৈরি হচ্ছে...');
+    try {
+      await persistSettings(); hideLoader();
+      document.getElementById('result-confirm-modal').classList.add('hidden');
+      document.getElementById('result-modal').classList.add('hidden');
+      renderResultsTable();
+      if (!document.getElementById('view-live').classList.contains('hidden')) renderLiveBoardList();
+      await openWhatsAppResultCard(savedKey);
+    } catch (err) { hideLoader(); alert('Error saving result: ' + err.message); }
+  }
+
+  // WHATSAPP JPG RESULT CARD & SHARE
+  let LAST_WA_FILENAME = 'Sports2027_Result.jpg', LAST_WA_TEXT = '';
+  async function openWhatsAppResultCard(key) {
+    const r = STATE.settings.results && STATE.settings.results[key]; if (!r || !r.c1) return;
+    const [cat, game] = key.split('||');
+    const school = STATE.settings.schoolName || 'PATKABARI HIGH SCHOOL (H.S)';
+    const caption = STATE.settings.caption || 'Annual School Sports 2027';
+    LAST_WA_FILENAME = `Result_${cat}_${game.replace(/[^a-zA-Z0-9]+/g,'_')}_2027.jpg`;
+    LAST_WA_TEXT = `🏆 *${school}*\n${caption}\n*${getCategoryFullName(cat)} — ${game}*\n` +
+      `🥇 1st: Chest ${r.c1} — ${r.n1 || ''} ${r.p1 ? `[${r.p1}]` : ''}\n` +
+      (r.c2 ? `🥈 2nd: Chest ${r.c2} — ${r.n2 || ''} ${r.p2 ? `[${r.p2}]` : ''}\n` : '') +
+      (r.c3 ? `🥉 3rd: Chest ${r.c3} — ${r.n3 || ''} ${r.p3 ? `[${r.p3}]` : ''}\n` : '') +
+      `Published: ${r.updatedAt || ''}`;
+
+    const dataLogo = await loadImageAsDataUrl(STATE.settings.logoUrl || '') || await loadImageAsDataUrl(WEB_LOGO_GIF);
+    document.getElementById('wa-card-logo').src = dataLogo || WEB_LOGO_GIF;
+    document.getElementById('wa-card-school').textContent = school;
+    document.getElementById('wa-card-caption').textContent = caption;
+    document.getElementById('wa-card-event').textContent = `${getCategoryFullName(cat)} — ${game}`;
+    document.getElementById('wa-card-winners').innerHTML =
+      `<div class="wa-winner-row">🥇 <strong>1st Place:</strong> Chest <strong>${escHtml(r.c1)}</strong> — ${escHtml(r.n1 || '')} ${r.p1 ? `<strong>[${escHtml(r.p1)}]</strong>` : ''}</div>` +
+      (r.c2 ? `<div class="wa-winner-row">🥈 <strong>2nd Place:</strong> Chest <strong>${escHtml(r.c2)}</strong> — ${escHtml(r.n2 || '')} ${r.p2 ? `<strong>[${escHtml(r.p2)}]</strong>` : ''}</div>` : '') +
+      (r.c3 ? `<div class="wa-winner-row">🥉 <strong>3rd Place:</strong> Chest <strong>${escHtml(r.c3)}</strong> — ${escHtml(r.n3 || '')} ${r.p3 ? `<strong>[${escHtml(r.p3)}]</strong>` : ''}</div>` : '');
+    document.getElementById('wa-card-time').textContent = `Published: ${r.updatedAt || new Date().toLocaleString()}`;
+    document.getElementById('wa-share-modal').classList.remove('hidden');
+  }
+  async function generateResultJPGBlob() {
+    if (typeof html2canvas === 'undefined') throw new Error('Image library still loading.');
+    const canvas = await html2canvas(document.getElementById('wa-result-card'), { scale: 2, useCORS: true, backgroundColor: '#0f172a' });
+    return new Promise(res => canvas.toBlob(b => res({ blob: b, dataUrl: canvas.toDataURL('image/jpeg', 0.94) }), 'image/jpeg', 0.94));
+  }
+  async function downloadResultJPG() {
+    try {
+      const { dataUrl } = await generateResultJPGBlob();
+      const a = document.createElement('a'); a.download = LAST_WA_FILENAME; a.href = dataUrl; a.click();
+    } catch (err) { alert('Could not export JPG: ' + err.message); }
+  }
+  async function shareResultJPGToWhatsApp() {
+    try {
+      const { blob, dataUrl } = await generateResultJPGBlob();
+      const file = new File([blob], LAST_WA_FILENAME, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: LAST_WA_FILENAME, text: LAST_WA_TEXT });
+      } else {
+        const a = document.createElement('a'); a.download = LAST_WA_FILENAME; a.href = dataUrl; a.click();
+        alert('JPG downloaded! Attach it in your School Sports WhatsApp group.');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      alert('Direct share not available on this device. Downloading JPG instead.');
+      downloadResultJPG();
+    }
+  }
+  function sendWhatsAppText() {
+    if (!LAST_WA_TEXT) return;
+    window.open(`https://wa.me/?text=${encodeURIComponent(LAST_WA_TEXT)}`, '_blank');
+  }
+
+  // BULK PRINT ALL CATEGORY MASTER LISTS & EVENT-WISE SHEETS (A4 + QR + 3 PERF COLS + BLANK RESULT BOX + SIGN + FOOTER)
+  async function bulkPrintAllEventsWithQR() {
+    showLoader('সকল ক্যাটাগরি ও ইভেন্টের প্রিন্ট শিট এবং QR কোড তৈরি হচ্ছে...');
+    try { await loadRegistrations(); } catch (err) { hideLoader(); return alert('Failed to load registrations: ' + err.message); }
+    const scope = document.getElementById('bulk-scope')?.value || 'BOTH';
+    const baseUrl = window.location.href.split('?')[0];
+    const school = STATE.settings.schoolName || 'PATKABARI HIGH SCHOOL (H.S)';
+    const caption = STATE.settings.caption || 'Annual School Sports 2027';
+    let html = '', pageBlocks = 0;
+
+    // 1. Category-Wise Master Lists
+    if (scope === 'BOTH' || scope === 'CATS') {
+      CATS.forEach(cat => {
+        const rows = STATE.registrations.filter(r => r.category === cat).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
+        if (!rows.length) return;
+        const perPage = 26, totalPages = Math.ceil(rows.length / perPage);
+        for (let p = 0; p < totalPages; p++) {
+          const chunk = rows.slice(p * perPage, (p + 1) * perPage);
+          const trs = chunk.map((r, i) => `<tr><td>${p*perPage+i+1}</td><td><strong>${escHtml(r.chestNo)}</strong></td><td><strong>${escHtml(r.studentName)}</strong></td><td>${escHtml(r.className)}-${escHtml(r.section)} (${escHtml(r.rollNo)})</td><td>${escHtml(r.games.join(', '))}</td><td></td><td></td><td></td></tr>`).join('');
+          html += `<div class="bulk-event-page"><div>
+            <div style="border-bottom:2px solid #0f172a;padding-bottom:5px;margin-bottom:6px;">
+              <div style="font-size:14.5pt;font-weight:900;">${escHtml(school)}</div>
+              <div style="font-size:10pt;font-weight:700;">${escHtml(caption)} &nbsp;|&nbsp; MASTER LIST — ${escHtml(getCategoryFullName(cat))} (Total: ${rows.length})</div>
+            </div>
+            <table class="order-print-table"><thead><tr><th style="width:28px;">SL</th><th style="width:52px;">Chest</th><th>Student Name</th><th style="width:92px;">Class-Sec (Roll)</th><th>Enrolled Events</th><th style="width:54px;">Perf 1</th><th style="width:54px;">Perf 2</th><th style="width:54px;">Perf 3</th></tr></thead><tbody>${trs}</tbody></table>
+          </div><div style="font-size:7.5pt;color:#475569;text-align:right;border-top:1px dashed #cbd5e1;padding-top:3px;">${cat}_MASTER_page_${p+1}_of_${totalPages}</div></div>`;
+          pageBlocks++;
+        }
+      });
+    }
+
+    // 2. Event-Wise Sheets (with QR, 3 Perf Columns, Blank Result Box & Signatures)
+    if (scope === 'BOTH' || scope === 'EVENTS') {
+      getAllEventKeys().forEach(k => {
+        const [cat, game] = k.split('||');
+        const rows = STATE.registrations.filter(r => r.category === cat && r.games.includes(game)).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
+        if (!rows.length) return;
+        const meta = STATE.settings.eventMeta?.[k] || {};
+        const qrTarget = `${baseUrl}?resCat=${encodeURIComponent(cat)}&resGame=${encodeURIComponent(game)}`;
+        const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(qrTarget)}`;
+        const safeEventSlug = game.replace(/[^a-zA-Z0-9]+/g, '_');
+        const footerPrefix = `${cat}_${safeEventSlug}`;
+
+        // Pack pages so summary box fits cleanly on final page without spilling onto a blank page
+        const chunks = [];
+        let idx = 0;
+        while (idx < rows.length) {
+          const left = rows.length - idx;
+          if (left <= 19) { chunks.push(rows.slice(idx)); break; }
+          if (left <= 26) { chunks.push(rows.slice(idx, idx + 15)); idx += 15; }
+          else { chunks.push(rows.slice(idx, idx + 26)); idx += 26; }
+        }
+        const totalPages = chunks.length;
+
+        chunks.forEach((chunk, p) => {
+          const startSl = chunks.slice(0, p).reduce((s, c) => s + c.length, 0);
+          const isLast = (p === totalPages - 1);
+          const trs = chunk.map((r, i) => `<tr><td>${startSl+i+1}</td><td><strong>${escHtml(r.chestNo)}</strong></td><td><strong>${escHtml(r.studentName)}</strong></td><td>${escHtml(r.className)}-${escHtml(r.section)} (${escHtml(r.rollNo)})</td><td></td><td></td><td></td><td></td></tr>`).join('');
+          const resultBox = isLast ? `
+            <div style="margin-top:10px;border:1.5px solid #0f172a;padding:7px;border-radius:4px;break-inside:avoid;">
+              <div style="font-size:9pt;font-weight:800;margin-bottom:5px;">FINAL RESULT SUMMARY (TO BE FILLED BY EVENT IN-CHARGE)</div>
+              <table class="order-print-table" style="margin-top:0;">
+                <thead><tr><th style="width:65px;">Position</th><th style="width:75px;">Chest No</th><th>Student Name &amp; Class</th><th style="width:110px;">Timing / Distance</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>1st</strong></td><td style="height:22px;"></td><td></td><td></td></tr>
+                  <tr><td><strong>2nd</strong></td><td style="height:22px;"></td><td></td><td></td></tr>
+                  <tr><td><strong>3rd</strong></td><td style="height:22px;"></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+              <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:8.5pt;font-weight:700;">
+                <div style="border-top:1px solid #000;width:29%;text-align:center;padding-top:3px;">Event In-Charge Signature</div>
+                <div style="border-top:1px solid #000;width:29%;text-align:center;padding-top:3px;">Starter / Judge Signature</div>
+                <div style="border-top:1px solid #000;width:29%;text-align:center;padding-top:3px;">Headmaster / Secretary</div>
+              </div>
+            </div>` : '';
+
+          html += `<div class="bulk-event-page"><div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:5px;margin-bottom:6px;">
+              <div>
+                <div style="font-size:14.5pt;font-weight:900;">${escHtml(school)}</div>
+                <div style="font-size:10pt;font-weight:700;">${escHtml(caption)}${meta.order ? ` &nbsp;|&nbsp; Event #${escHtml(meta.order)}` : ''}${meta.time ? ` &nbsp;|&nbsp; Time: ${escHtml(meta.time)}` : ''}</div>
+                <div style="font-size:11pt;font-weight:800;margin-top:2px;">Category: ${escHtml(getCategoryFullName(cat))} &nbsp;|&nbsp; Event: ${escHtml(game)}</div>
+                <div style="font-size:8.5pt;color:#334155;">Participants: ${rows.length}${meta.staff ? ` &nbsp;|&nbsp; In-Charge: ${escHtml(meta.staff)}` : ''} &nbsp;|&nbsp; Scan QR to upload result (PIN req.) →</div>
+              </div>
+              <img class="bulk-qr-img" src="${qrImgUrl}" style="width:70px;height:70px;border:1px solid #0f172a;padding:2px;flex-shrink:0;" alt="QR" />
+            </div>
+            <table class="order-print-table"><thead><tr><th style="width:30px;">SL</th><th style="width:58px;">Chest No</th><th>Student Name</th><th style="width:98px;">Class-Sec (Roll)</th><th style="width:62px;">Perf 1</th><th style="width:62px;">Perf 2</th><th style="width:62px;">Perf 3</th><th style="width:54px;">Position</th></tr></thead><tbody>${trs}</tbody></table>
+            ${resultBox}
+          </div><div style="font-size:7.5pt;color:#475569;text-align:right;border-top:1px dashed #cbd5e1;padding-top:3px;">${escHtml(footerPrefix)}_page_${p+1}_of_${totalPages}</div></div>`;
+          pageBlocks++;
+        });
+      });
+    }
+
+    if (!pageBlocks) { hideLoader(); return alert('No registrations found to print.'); }
+    const pa = document.getElementById('print-area');
+    pa.innerHTML = html;
+
+    // Wait for QR images (max 3.5s) so they always appear in the print dialog
+    const imgs = Array.from(pa.querySelectorAll('img.bulk-qr-img'));
+    await Promise.race([
+      Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; }))),
+      new Promise(r => setTimeout(r, 3500))
+    ]);
+    hideLoader();
+    setTimeout(() => window.print(), 200);
   }
 
   // ADMIN
@@ -1323,18 +1516,18 @@
     if (tab === 'calc') renderCalculator(); if (tab === 'staff') renderStaffSection(); if (tab === 'results') renderResultsTable();
   }
   function filterRegisteredForEdit() {
-    const q = document.getElementById('ep-search').value.trim().toLowerCase(); const box = document.getElementById('ep-results');
+    const q = document.getElementById('ep-search').value.trim().toLowerCase(), box = document.getElementById('ep-results');
     if (!q) { box.classList.add('hidden'); return; }
     const hits = STATE.registrations.filter(r => String(r.chestNo).includes(q) || r.studentName.toLowerCase().includes(q) || r.studentCode.toLowerCase().includes(q)).slice(0, 25);
     box.classList.remove('hidden');
-    box.innerHTML = hits.length ? hits.map(r => `<div class="student-item" onclick="openParticipantEditor(${r.chestNo})"><div><strong>Chest ${r.chestNo} — ${r.studentName}</strong> (${r.category})<br><small>Class ${r.className}-${r.section} | Games: ${r.games.join(', ')}</small></div><button class="btn btn-primary btn-sm">Edit</button></div>`).join('') : '<div style="padding:10px;color:#64748b;">No registered students found.</div>';
+    box.innerHTML = hits.length ? hits.map(r => `<div class="student-item" onclick="openParticipantEditor(${r.chestNo})"><div><strong>Chest ${escHtml(r.chestNo)} — ${escHtml(r.studentName)}</strong> (${escHtml(r.category)})<br><small>Class ${escHtml(r.className)}-${escHtml(r.section)} | Games: ${escHtml(r.games.join(', '))}</small></div><button class="btn btn-primary btn-sm">Edit</button></div>`).join('') : '<div style="padding:10px;color:#64748b;">No registered students found.</div>';
   }
   function openParticipantEditor(chestNo) {
     const rec = STATE.registrations.find(r => Number(r.chestNo) === Number(chestNo)); if (!rec) return;
     STATE.editingParticipant = rec; STATE.editingGames = [...rec.games];
     document.getElementById('ep-results').classList.add('hidden');
-    document.getElementById('ep-info').innerHTML = `<strong>Editing:</strong> Chest ${rec.chestNo} — ${rec.studentName} | <strong>Category:</strong> ${getCategoryFullName(rec.category)}`;
-    document.getElementById('ep-games-grid').innerHTML = ((STATE.settings.games && STATE.settings.games[rec.category]) || []).map(g => { const sel = STATE.editingGames.includes(g); return `<div class="game-chip ${sel ? 'selected' : ''}" onclick="toggleEditGame(this, '${g.replace(/'/g, "\\'")}')"><span>${sel ? '✅' : '⬜'}</span> <span>${g}</span></div>`; }).join('');
+    document.getElementById('ep-info').innerHTML = `<strong>Editing:</strong> Chest ${escHtml(rec.chestNo)} — ${escHtml(rec.studentName)} | <strong>Category:</strong> ${escHtml(getCategoryFullName(rec.category))}`;
+    document.getElementById('ep-games-grid').innerHTML = ((STATE.settings.games && STATE.settings.games[rec.category]) || []).map(g => { const sel = STATE.editingGames.includes(g); return `<div class="game-chip ${sel ? 'selected' : ''}" onclick="toggleEditGame(this, '${g.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"><span>${sel ? '✅' : '⬜'}</span> <span>${escHtml(g)}</span></div>`; }).join('');
     document.getElementById('ep-editor').classList.remove('hidden');
   }
   function toggleEditGame(el, game) { const i = STATE.editingGames.indexOf(game); if (i > -1) { STATE.editingGames.splice(i, 1); el.classList.remove('selected'); el.firstElementChild.textContent = '⬜'; } else { STATE.editingGames.push(game); el.classList.add('selected'); el.firstElementChild.textContent = '✅'; } }
@@ -1368,8 +1561,8 @@
     document.getElementById('adm-chest-start').value = s.chestStart || 101; document.getElementById('adm-pin').value = s.adminPin || '2027';
     document.getElementById('adm-notice').value = s.noticeText || '';
     document.getElementById('adm-categories').innerHTML = CATS.map(c => {
-      const r = s.dobRanges[c] || DEFAULT_PDF_DOB_RANGES[c]; const gs = (s.games[c] || []).join(', ');
-      return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;background:#f8fafc;"><strong>${getCategoryFullName(c)}</strong><div class="grid-3" style="margin-top:6px;"><div><label>DOB Min</label><input id="dob-min-${c}" type="date" value="${r.min}" /></div><div><label>DOB Max</label><input id="dob-max-${c}" type="date" value="${r.max}" /></div><div><label>Chest Print Color</label><input id="color-${c}" type="color" value="${r.color}" style="height:40px;padding:2px;" /></div></div><div style="margin-top:6px;"><label>Games (comma separated)</label><input id="games-${c}" value="${gs}" /></div></div>`;
+      const r = s.dobRanges[c] || DEFAULT_PDF_DOB_RANGES[c], gs = (s.games[c] || []).join(', ');
+      return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;background:#f8fafc;"><strong>${escHtml(getCategoryFullName(c))}</strong><div class="grid-3" style="margin-top:6px;"><div><label>DOB Min</label><input id="dob-min-${c}" type="date" value="${escHtml(r.min)}" /></div><div><label>DOB Max</label><input id="dob-max-${c}" type="date" value="${escHtml(r.max)}" /></div><div><label>Chest Print Color</label><input id="color-${c}" type="color" value="${escHtml(r.color)}" style="height:40px;padding:2px;" /></div></div><div style="margin-top:6px;"><label>Games (comma separated)</label><input id="games-${c}" value="${escHtml(gs)}" /></div></div>`;
     }).join('');
     populateExportGames(); renderStaffSection(); applyBranding();
   }
@@ -1383,29 +1576,28 @@
     getAllEventKeys().forEach(k => { const ord = document.getElementById(`eo-ord-${cssSafe(k)}`); if (!ord) return; s.eventMeta[k] = { order: ord.value, bnName: (document.getElementById(`eo-bn-${cssSafe(k)}`)?.value || '').trim(), time: document.getElementById(`eo-time-${cssSafe(k)}`).value.trim(), staff: document.getElementById(`eo-staff-${cssSafe(k)}`).value, password: document.getElementById(`eo-pw-${cssSafe(k)}`).value.trim() }; });
     try { await persistSettings(); renderCounts(); populateExportGames(); renderManualGames(); alert('All settings saved!'); } catch (err) { alert('Save failed: ' + err.message); }
   }
-  function cssSafe(str) { return str.replace(/[^a-zA-Z0-9]/g, '_'); }
   function renderCalculator() {
     let total = 0;
-    const html = CATS.map(cat => { const cr = STATE.registrations.filter(r => r.category === cat); total += cr.length; const rows = ((STATE.settings.games && STATE.settings.games[cat]) || []).map(g => `<tr><td>${g}</td><td><strong>${cr.filter(r => r.games.includes(g)).length}</strong></td></tr>`).join(''); return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#fff;"><div style="font-weight:800;color:${STATE.settings.dobRanges[cat]?.color || '#0f172a'};margin-bottom:6px;">${getCategoryFullName(cat)}: ${cr.length}</div><table><thead><tr><th>Event</th><th>Count</th></tr></thead><tbody>${rows}</tbody></table></div>`; }).join('');
+    const html = CATS.map(cat => { const cr = STATE.registrations.filter(r => r.category === cat); total += cr.length; const rows = ((STATE.settings.games && STATE.settings.games[cat]) || []).map(g => `<tr><td>${escHtml(g)}</td><td><strong>${cr.filter(r => r.games.includes(g)).length}</strong></td></tr>`).join(''); return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#fff;"><div style="font-weight:800;color:${STATE.settings.dobRanges[cat]?.color || '#0f172a'};margin-bottom:6px;">${escHtml(getCategoryFullName(cat))}: ${cr.length}</div><table><thead><tr><th>Event</th><th>Count</th></tr></thead><tbody>${rows}</tbody></table></div>`; }).join('');
     document.getElementById('calc-output').innerHTML = `<div style="background:#0f172a;color:#fff;padding:12px;border-radius:10px;margin-bottom:12px;font-size:1.1rem;font-weight:800;text-align:center;">Total Registered Participants: ${total}</div><div class="grid-2">${html}</div>`;
   }
   function renderStaffSection() {
     ensureExtendedSettings(); const staff = STATE.settings.staffList;
-    const opts = '<option value="">-- Unassigned --</option>' + staff.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
-    document.getElementById('staff-list-box').innerHTML = staff.length ? staff.map((m, i) => `<span style="background:#e2e8f0;padding:5px 10px;border-radius:999px;font-size:0.85rem;font-weight:700;">${m.name}${m.phone ? ` (${m.phone})` : ''} <button onclick="STATE.settings.staffList.splice(${i},1);renderStaffSection();" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:900;">×</button></span>`).join('') : '<small style="color:#64748b;">No staff added yet.</small>';
-    document.getElementById('posts-assign-box').innerHTML = STATE.settings.sportsPosts.length ? STATE.settings.sportsPosts.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"><strong style="min-width:160px;">${p.title}</strong><select style="flex:1;min-width:160px;" onchange="STATE.settings.sportsPosts[${i}].staff=this.value">${opts.replace(`value="${p.staff}"`, `value="${p.staff}" selected`)}</select><button class="btn btn-danger btn-sm" onclick="STATE.settings.sportsPosts.splice(${i},1);renderStaffSection();">Remove</button></div>`).join('') : '<small style="color:#64748b;">No posts created yet.</small>';
-    document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => { const [c, g] = k.split('||'); const m = STATE.settings.eventMeta[k] || {}; const id = cssSafe(k); return `<tr><td><input id="eo-ord-${id}" type="number" value="${m.order || ''}" style="width:65px;padding:6px;" /></td><td><strong>${c}</strong></td><td>${g}</td><td><input id="eo-bn-${id}" value="${m.bnName || ''}" placeholder="যেমন: ১০০ মিটার দৌড়" style="min-width:155px;padding:6px;" /></td><td><input id="eo-time-${id}" value="${m.time || ''}" placeholder="10:30 AM" style="width:95px;padding:6px;" /></td><td><select id="eo-staff-${id}" style="min-width:130px;padding:6px;">${opts.replace(`value="${m.staff}"`, `value="${m.staff}" selected`)}</select></td><td><input id="eo-pw-${id}" value="${m.password || ''}" placeholder="PIN/Pass" style="width:100px;padding:6px;" /></td></tr>`; }).join('');
+    const opts = '<option value="">-- Unassigned --</option>' + staff.map(m => `<option value="${escHtml(m.name)}">${escHtml(m.name)}</option>`).join('');
+    document.getElementById('staff-list-box').innerHTML = staff.length ? staff.map((m, i) => `<span style="background:#e2e8f0;padding:5px 10px;border-radius:999px;font-size:0.85rem;font-weight:700;">${escHtml(m.name)}${m.phone ? ` (${escHtml(m.phone)})` : ''} <button onclick="STATE.settings.staffList.splice(${i},1);renderStaffSection();" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:900;">×</button></span>`).join('') : '<small style="color:#64748b;">No staff added yet.</small>';
+    document.getElementById('posts-assign-box').innerHTML = STATE.settings.sportsPosts.length ? STATE.settings.sportsPosts.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;"><strong style="min-width:160px;">${escHtml(p.title)}</strong><select style="flex:1;min-width:160px;" onchange="STATE.settings.sportsPosts[${i}].staff=this.value">${opts.replace(`value="${escHtml(p.staff)}"`, `value="${escHtml(p.staff)}" selected`)}</select><button class="btn btn-danger btn-sm" onclick="STATE.settings.sportsPosts.splice(${i},1);renderStaffSection();">Remove</button></div>`).join('') : '<small style="color:#64748b;">No posts created yet.</small>';
+    document.getElementById('event-order-tbody').innerHTML = getAllEventKeys().map(k => { const [c, g] = k.split('||'), m = STATE.settings.eventMeta[k] || {}, id = cssSafe(k); return `<tr><td><input id="eo-ord-${id}" type="number" value="${escHtml(m.order || '')}" style="width:65px;padding:6px;" /></td><td><strong>${escHtml(c)}</strong></td><td>${escHtml(g)}</td><td><input id="eo-bn-${id}" value="${escHtml(m.bnName || '')}" placeholder="যেমন: ১০০ মিটার দৌড়" style="min-width:155px;padding:6px;" /></td><td><input id="eo-time-${id}" value="${escHtml(m.time || '')}" placeholder="10:30 AM" style="width:95px;padding:6px;" /></td><td><select id="eo-staff-${id}" style="min-width:130px;padding:6px;">${opts.replace(`value="${escHtml(m.staff || '')}"`, `value="${escHtml(m.staff || '')}" selected`)}</select></td><td><input id="eo-pw-${id}" value="${escHtml(m.password || '')}" placeholder="PIN/Pass" style="width:100px;padding:6px;" /></td></tr>`; }).join('');
   }
   function addStaffMember() { const n = document.getElementById('new-staff-name').value.trim(); if (!n) return alert('Enter name.'); STATE.settings.staffList.push({ name: n, phone: document.getElementById('new-staff-phone').value.trim() }); document.getElementById('new-staff-name').value = ''; document.getElementById('new-staff-phone').value = ''; renderStaffSection(); }
   function addSportsPost() { const t = document.getElementById('new-post-name').value.trim(); if (!t) return alert('Enter post title.'); STATE.settings.sportsPosts.push({ title: t, staff: '' }); document.getElementById('new-post-name').value = ''; renderStaffSection(); }
   function printEventOrder() {
-    const rows = getAllEventKeys().map(k => { const [c, g] = k.split('||'); const m = STATE.settings.eventMeta[k] || {}; return `<tr><td>${m.order || ''}</td><td>${m.time || ''}</td><td>${getCategoryFullName(c)}</td><td>${g}</td><td>${m.staff || ''}</td></tr>`; }).join('');
-    document.getElementById('print-area').innerHTML = `<div style="padding:10mm;"><h2 style="text-align:center;margin:0;">${STATE.settings.schoolName}</h2><h3 style="text-align:center;margin:4px 0 12px;">${STATE.settings.caption} — Event Order</h3><table class="order-print-table"><thead><tr><th>Order</th><th>Time</th><th>Category</th><th>Event</th><th>Assigned Teacher</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = getAllEventKeys().map(k => { const [c, g] = k.split('||'), m = STATE.settings.eventMeta[k] || {}; return `<tr><td>${escHtml(m.order || '')}</td><td>${escHtml(m.time || '')}</td><td>${escHtml(getCategoryFullName(c))}</td><td>${escHtml(g)}</td><td>${escHtml(m.staff || '')}</td></tr>`; }).join('');
+    document.getElementById('print-area').innerHTML = `<div style="padding:10mm;"><h2 style="text-align:center;margin:0;">${escHtml(STATE.settings.schoolName)}</h2><h3 style="text-align:center;margin:4px 0 12px;">${escHtml(STATE.settings.caption)} — Event Order &amp; Duty Schedule</h3><table class="order-print-table"><thead><tr><th>Order</th><th>Time</th><th>Category</th><th>Event</th><th>Assigned Teacher</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     setTimeout(() => window.print(), 250);
   }
   function renderResultsTable() {
-    const results = STATE.settings.results || {}; const keys = Object.keys(results);
-    document.getElementById('results-record-tbody').innerHTML = keys.length ? keys.map(k => { const [c, g] = k.split('||'); const r = results[k]; const ek = k.replace(/'/g, "\\'"); return `<tr><td><strong>${c} — ${g}</strong></td><td>${r.c1} ${r.n1 ? `(${r.n1})` : ''}</td><td>${r.c2 ? `${r.c2} (${r.n2})` : '—'}</td><td>${r.c3 ? `${r.c3} (${r.n3})` : '—'}</td><td><small>${r.updatedAt || ''}</small></td><td style="display:flex;gap:4px;"><button class="btn btn-info btn-sm" onclick="announceEventResult('${ek}')">🔊</button><button class="btn btn-warning btn-sm" onclick="openInchargeResultModal('${ek}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deleteResult('${ek}')">Del</button></td></tr>`; }).join('') : '<tr><td colspan="6" style="text-align:center;padding:16px;color:#64748b;">No results uploaded yet.</td></tr>';
+    const results = STATE.settings.results || {}, keys = Object.keys(results);
+    document.getElementById('results-record-tbody').innerHTML = keys.length ? keys.map(k => { const [c, g] = k.split('||'), r = results[k], ek = k.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); return `<tr><td><strong>${escHtml(c)} — ${escHtml(g)}</strong></td><td>${escHtml(r.c1)} ${r.n1 ? `(${escHtml(r.n1)})` : ''} ${r.p1 ? `[${escHtml(r.p1)}]` : ''}</td><td>${r.c2 ? `${escHtml(r.c2)} (${escHtml(r.n2 || '')}) ${r.p2 ? `[${escHtml(r.p2)}]` : ''}` : '—'}</td><td>${r.c3 ? `${escHtml(r.c3)} (${escHtml(r.n3 || '')}) ${r.p3 ? `[${escHtml(r.p3)}]` : ''}` : '—'}</td><td><small>${escHtml(r.updatedAt || '')}</small></td><td style="display:flex;gap:4px;"><button class="btn btn-wa btn-sm" onclick="openWhatsAppResultCard('${ek}')">📲</button><button class="btn btn-info btn-sm" onclick="announceEventResult('${ek}')">🔊</button><button class="btn btn-warning btn-sm" onclick="openInchargeResultModal('${ek}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deleteResult('${ek}')">Del</button></td></tr>`; }).join('') : '<tr><td colspan="6" style="text-align:center;padding:16px;color:#64748b;">No results uploaded yet.</td></tr>';
   }
   async function deleteResult(k) { if (!confirm('Delete this result?')) return; delete STATE.settings.results[k]; await persistSettings(); renderResultsTable(); }
 
@@ -1415,13 +1607,13 @@
     if (data.ok) { STATE.registrations = data.registrations; CATS.forEach(c => STATE.counts[c] = STATE.registrations.filter(r => r.category === c).length); renderCounts(); }
   }
   function populateExportGames() {
-    const cat = document.getElementById('exp-cat').value; const set = new Set();
+    const cat = document.getElementById('exp-cat').value, set = new Set();
     (cat === 'ALL' ? CATS : [cat]).forEach(c => ((STATE.settings.games && STATE.settings.games[c]) || []).forEach(g => set.add(g)));
-    document.getElementById('exp-game').innerHTML = '<option value="ALL">All Events</option>' + Array.from(set).map(g => `<option value="${g}">${g}</option>`).join('');
+    document.getElementById('exp-game').innerHTML = '<option value="ALL">All Events</option>' + Array.from(set).map(g => `<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
   }
   function getFilteredRegs() {
-    const cat = document.getElementById('exp-cat').value; const game = document.getElementById('exp-game').value;
-    return STATE.registrations.filter(r => (cat === 'ALL' || r.category === cat) && (game === 'ALL' || r.games.includes(game))).sort((a, b) => a.chestNo - b.chestNo);
+    const cat = document.getElementById('exp-cat').value, game = document.getElementById('exp-game').value;
+    return STATE.registrations.filter(r => (cat === 'ALL' || r.category === cat) && (game === 'ALL' || r.games.includes(game))).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
   }
   function addPdfPageNumbers(doc) {
     const n = doc.internal.getNumberOfPages();
@@ -1443,7 +1635,7 @@
   function exportAllExcel() {
     if (!STATE.registrations.length) return alert('No registrations found.');
     const wb = XLSX.utils.book_new();
-    const makeRows = (arr) => arr.sort((a, b) => a.chestNo - b.chestNo).map((r, i) => ({ 'SL': i+1, 'Chest No': r.chestNo, 'Student Name': r.studentName, 'Class': r.className, 'Sec': r.section, 'Roll': r.rollNo, 'Category': getCategoryFullName(r.category), 'Games': r.games.join(', '), 'Perf 1': '', 'Perf 2': '', 'Perf 3': '', 'Position': '' }));
+    const makeRows = (arr) => arr.sort((a, b) => Number(a.chestNo) - Number(b.chestNo)).map((r, i) => ({ 'SL': i+1, 'Chest No': r.chestNo, 'Student Name': r.studentName, 'Class': r.className, 'Sec': r.section, 'Roll': r.rollNo, 'Category': getCategoryFullName(r.category), 'Games': r.games.join(', '), 'Perf 1': '', 'Perf 2': '', 'Perf 3': '', 'Position': '' }));
     const used = new Set(); const safe = (n) => { let c = n.replace(/[\\/?*\[\]:]/g, '').slice(0, 31).trim() || 'Sheet', b = c, k = 1; while (used.has(c)) c = b.slice(0, 28) + '_' + k++; used.add(c); return c; };
     CATS.forEach(cat => { const cr = STATE.registrations.filter(r => r.category === cat); if (cr.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(makeRows(cr)), safe(cat + '_ALL')); });
     CATS.forEach(cat => { ((STATE.settings.games && STATE.settings.games[cat]) || []).forEach(g => { const gr = STATE.registrations.filter(r => r.category === cat && r.games.includes(g)); if (gr.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(makeRows(gr)), safe(`${cat}_${g}`)); }); });
@@ -1452,7 +1644,7 @@
   function exportAllPDF() {
     if (!STATE.registrations.length) return alert('No registrations found.');
     const { jsPDF } = window.jspdf; const doc = new jsPDF('landscape'); let first = true;
-    const addSec = (t, s, rows) => { if (!first) doc.addPage(); first = false; doc.setFontSize(14); doc.text(`${STATE.settings.schoolName} - ${STATE.settings.caption}`, 14, 14); doc.setFontSize(12); doc.text(t, 14, 21); doc.setFontSize(10); doc.text(s, 14, 27); doc.autoTable({ startY: 31, head: [['SL','Chest No','Student Name','Class-Sec (Roll)','Games','Perf 1','Perf 2','Perf 3','Position']], body: rows.sort((a,b)=>a.chestNo-b.chestNo).map((r,i)=>[i+1,r.chestNo,r.studentName,`${r.className}-${r.section} (${r.rollNo})`,r.games.join(', '),'','','','']), margin: { bottom: 14 } }); };
+    const addSec = (t, s, rows) => { if (!first) doc.addPage(); first = false; doc.setFontSize(14); doc.text(`${STATE.settings.schoolName} - ${STATE.settings.caption}`, 14, 14); doc.setFontSize(12); doc.text(t, 14, 21); doc.setFontSize(10); doc.text(s, 14, 27); doc.autoTable({ startY: 31, head: [['SL','Chest No','Student Name','Class-Sec (Roll)','Games','Perf 1','Perf 2','Perf 3','Position']], body: rows.sort((a,b)=>Number(a.chestNo)-Number(b.chestNo)).map((r,i)=>[i+1,r.chestNo,r.studentName,`${r.className}-${r.section} (${r.rollNo})`,r.games.join(', '),'','','','']), margin: { bottom: 14 } }); };
     CATS.forEach(cat => { const cr = STATE.registrations.filter(r => r.category === cat); if (cr.length) addSec(`Category: ${getCategoryFullName(cat)} — Master List`, `Total: ${cr.length}`, cr); });
     CATS.forEach(cat => { ((STATE.settings.games && STATE.settings.games[cat]) || []).forEach(g => { const gr = STATE.registrations.filter(r => r.category === cat && r.games.includes(g)); if (gr.length) addSec(`Category: ${getCategoryFullName(cat)} | Event: ${g}`, `Total: ${gr.length}`, gr); }); });
     addPdfPageNumbers(doc); doc.save(`Sports27_ALL_Category_and_Event_Lists.pdf`);
@@ -1461,10 +1653,10 @@
     const cat = document.getElementById('print-cat').value;
     const regs = STATE.registrations.filter(r => cat === 'ALL' || r.category === cat).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
     if (!regs.length) return alert('No registrations found.');
-    const logo = toDirectImageUrl(STATE.settings.logoUrl || ''); const school = STATE.settings.schoolName || ''; const caption = STATE.settings.caption || '';
+    const logo = toDirectImageUrl(STATE.settings.logoUrl || ''), school = STATE.settings.schoolName || '', caption = STATE.settings.caption || '';
     let html = '';
     for (let i = 0; i < regs.length; i += 2) {
-      html += `<div class="a4-page">` + regs.slice(i, i + 2).map(r => { const col = STATE.settings.dobRanges[r.category]?.color || '#0f172a'; return `<div class="chest-card" style="border-color:${col};"><div class="chest-header">${logo ? `<img src="${logo}" />` : ''}<div><div style="font-size:15pt;font-weight:900;color:${col};">${school}</div><div style="font-size:11pt;font-weight:700;">${caption} — ${getCategoryFullName(r.category)}</div></div></div><div class="chest-number-print" style="color:${col};">${r.chestNo}</div><div class="chest-footer"><strong>${r.studentName}</strong> | Code: ${r.studentCode} | Class ${r.className}-${r.section} Roll ${r.rollNo} | DOB: ${formatDob(r.dob)}<br><strong>Games:</strong> ${r.games.join(' • ')}</div></div>`; }).join('') + `</div>`;
+      html += `<div class="a4-page">` + regs.slice(i, i + 2).map(r => { const col = STATE.settings.dobRanges[r.category]?.color || '#0f172a'; return `<div class="chest-card" style="border-color:${col};"><div class="chest-header">${logo ? `<img src="${logo}" />` : ''}<div><div style="font-size:15pt;font-weight:900;color:${col};">${escHtml(school)}</div><div style="font-size:11pt;font-weight:700;">${escHtml(caption)} — ${escHtml(getCategoryFullName(r.category))}</div></div></div><div class="chest-number-print" style="color:${col};">${escHtml(r.chestNo)}</div><div class="chest-footer"><strong>${escHtml(r.studentName)}</strong> | Code: ${escHtml(r.studentCode)} | Class ${escHtml(r.className)}-${escHtml(r.section)} Roll ${escHtml(r.rollNo)} | DOB: ${formatDob(r.dob)}<br><strong>Games:</strong> ${escHtml(r.games.join(' • '))}</div></div>`; }).join('') + `</div>`;
     }
     document.getElementById('print-area').innerHTML = html; setTimeout(() => window.print(), 300);
   }
@@ -1472,13 +1664,12 @@
     await loadRegistrations(); const cat = document.getElementById('print-cat').value;
     const regs = STATE.registrations.filter(r => cat === 'ALL' || r.category === cat).sort((a, b) => Number(a.chestNo) - Number(b.chestNo));
     if (!regs.length) return alert('No registrations found.');
-    const logo = toDirectImageUrl(STATE.settings.logoUrl || ''); const school = STATE.settings.schoolName || ''; const caption = STATE.settings.caption || '';
-    const totalPages = Math.ceil(regs.length / 2);
-    document.getElementById('cp-subtitle').textContent = `${regs.length} chest number(s) across ${totalPages} A4 page(s)`;
+    const logo = toDirectImageUrl(STATE.settings.logoUrl || ''), school = STATE.settings.schoolName || '', caption = STATE.settings.caption || '';
+    document.getElementById('cp-subtitle').textContent = `${regs.length} chest number(s) across ${Math.ceil(regs.length / 2)} A4 page(s)`;
     let html = '';
     for (let i = 0; i < regs.length; i += 2) {
       const pair = regs.slice(i, i + 2);
-      const card = (r) => { const col = STATE.settings.dobRanges[r.category]?.color || '#0f172a'; return `<div style="border:3px solid ${col};border-radius:10px;padding:14px;text-align:center;background:#fff;"><div style="display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid #cbd5e1;padding-bottom:6px;">${logo ? `<img src="${logo}" style="width:40px;height:40px;object-fit:contain;" />` : ''}<div><div style="font-weight:900;color:${col};">${school}</div><div style="font-size:0.8rem;">${caption} — ${getCategoryFullName(r.category)}</div></div></div><div style="font-size:5.2rem;font-weight:900;color:${col};line-height:1.05;margin:8px 0;">${r.chestNo}</div><div style="border-top:1px solid #cbd5e1;padding-top:6px;font-size:0.82rem;"><strong>${r.studentName}</strong> | Class ${r.className}-${r.section} Roll ${r.rollNo} | DOB: ${formatDob(r.dob)}<br><strong>Games:</strong> ${r.games.join(' • ')}</div></div>`; };
+      const card = (r) => { const col = STATE.settings.dobRanges[r.category]?.color || '#0f172a'; return `<div style="border:3px solid ${col};border-radius:10px;padding:14px;text-align:center;background:#fff;"><div style="display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid #cbd5e1;padding-bottom:6px;">${logo ? `<img src="${logo}" style="width:40px;height:40px;object-fit:contain;" />` : ''}<div><div style="font-weight:900;color:${col};">${escHtml(school)}</div><div style="font-size:0.8rem;">${escHtml(caption)} — ${escHtml(getCategoryFullName(r.category))}</div></div></div><div style="font-size:5.2rem;font-weight:900;color:${col};line-height:1.05;margin:8px 0;">${escHtml(r.chestNo)}</div><div style="border-top:1px solid #cbd5e1;padding-top:6px;font-size:0.82rem;"><strong>${escHtml(r.studentName)}</strong> | Class ${escHtml(r.className)}-${escHtml(r.section)} Roll ${escHtml(r.rollNo)} | DOB: ${formatDob(r.dob)}<br><strong>Games:</strong> ${escHtml(r.games.join(' • '))}</div></div>`; };
       html += `<div style="width:100%;max-width:560px;background:#fff;padding:16px;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,0.16);">${card(pair[0])}<div style="border-top:2px dashed #64748b;margin:16px 0;text-align:center;"><span style="position:relative;top:-10px;background:#fff;padding:0 8px;font-size:0.7rem;color:#64748b;">✂ CUT HERE ✂</span></div>${pair[1] ? card(pair[1]) : ''}</div>`;
     }
     document.getElementById('chest-preview-body').innerHTML = html; document.getElementById('chest-preview-modal').classList.remove('hidden');
@@ -1521,21 +1712,27 @@
 
   let LAST_PREVIEW_HTML = '';
   function buildPreviewTableBlock(t, s, rows, showCat) {
-    const trs = [...rows].sort((a, b) => Number(a.chestNo) - Number(b.chestNo)).map((r, i) => `<tr><td>${i+1}</td><td><strong>${r.chestNo}</strong></td><td><strong>${r.studentName}</strong></td><td>${r.className}-${r.section} (${r.rollNo})</td>${showCat?`<td>${r.category}</td>`:''}<td>${(r.games||[]).join(', ')}</td><td></td><td></td><td></td><td></td></tr>`).join('');
-    return `<div style="background:#fff;padding:16px;border-radius:8px;page-break-after:always;"><h3 style="text-align:center;margin:0;">${STATE.settings.schoolName} — ${t}</h3><p style="text-align:center;margin:2px 0 10px;font-size:0.85rem;">${s}</p><table class="order-print-table"><thead><tr><th>SL</th><th>Chest</th><th>Name</th><th>Class-Sec (Roll)</th>${showCat?'<th>Cat</th>':''}<th>Games</th><th>Perf 1</th><th>Perf 2</th><th>Perf 3</th><th>Pos</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+    const trs = [...rows].sort((a, b) => Number(a.chestNo) - Number(b.chestNo)).map((r, i) => `<tr><td>${i+1}</td><td><strong>${escHtml(r.chestNo)}</strong></td><td><strong>${escHtml(r.studentName)}</strong></td><td>${escHtml(r.className)}-${escHtml(r.section)} (${escHtml(r.rollNo)})</td>${showCat?`<td>${escHtml(r.category)}</td>`:''}<td>${escHtml((r.games||[]).join(', '))}</td><td></td><td></td><td></td><td></td></tr>`).join('');
+    return `<div style="background:#fff;padding:16px;border-radius:8px;page-break-after:always;"><h3 style="text-align:center;margin:0;">${escHtml(STATE.settings.schoolName)} — ${escHtml(t)}</h3><p style="text-align:center;margin:2px 0 10px;font-size:0.85rem;">${escHtml(s)}</p><table class="order-print-table"><thead><tr><th>SL</th><th>Chest</th><th>Name</th><th>Class-Sec (Roll)</th>${showCat?'<th>Cat</th>':''}<th>Games</th><th>Perf 1</th><th>Perf 2</th><th>Perf 3</th><th>Pos</th></tr></thead><tbody>${trs}</tbody></table></div>`;
   }
   async function previewFilteredList() {
     await loadRegistrations(); const rows = getFilteredRegs(); if (!rows.length) return alert('No matching students.');
     const html = buildPreviewTableBlock(`${document.getElementById('exp-cat').value} | ${document.getElementById('exp-game').value}`, `Total: ${rows.length}`, rows, true);
-    LAST_PREVIEW_HTML = html; document.getElementById('list-preview-body').innerHTML = html;
+    LAST_PREVIEW_HTML = html; document.getElementById('lp-title').textContent = '👁️ Filtered Event List Preview';
+    document.getElementById('lp-subtitle').textContent = `${rows.length} participant(s)`;
+    document.getElementById('list-preview-body').innerHTML = html;
     document.getElementById('lp-pdf-btn').onclick = () => { closeListPreview(); exportEventPDF(); };
     document.getElementById('lp-xlsx-btn').onclick = () => { closeListPreview(); exportEventExcel(); };
     document.getElementById('list-preview-modal').classList.remove('hidden');
   }
   async function previewAllLists() {
     await loadRegistrations(); if (!STATE.registrations.length) return alert('No registrations.');
-    let html = ''; CATS.forEach(c => { const cr = STATE.registrations.filter(r => r.category === c); if (cr.length) html += buildPreviewTableBlock(`${getCategoryFullName(c)} Master List`, `Total: ${cr.length}`, cr, false); });
-    LAST_PREVIEW_HTML = html; document.getElementById('list-preview-body').innerHTML = html;
+    let html = '', sections = 0;
+    CATS.forEach(c => { const cr = STATE.registrations.filter(r => r.category === c); if (cr.length) { html += buildPreviewTableBlock(`${getCategoryFullName(c)} — Master List`, `Total: ${cr.length}`, cr, false); sections++; } });
+    CATS.forEach(c => { ((STATE.settings.games && STATE.settings.games[c]) || []).forEach(g => { const gr = STATE.registrations.filter(r => r.category === c && r.games.includes(g)); if (gr.length) { html += buildPreviewTableBlock(`${getCategoryFullName(c)} | Event: ${g}`, `Total: ${gr.length}`, gr, false); sections++; } }); });
+    LAST_PREVIEW_HTML = html; document.getElementById('lp-title').textContent = '👁️ Master ALL Lists Print Preview';
+    document.getElementById('lp-subtitle').textContent = `${sections} sheet(s) (Category-Wise + Event-Wise)`;
+    document.getElementById('list-preview-body').innerHTML = html;
     document.getElementById('lp-pdf-btn').onclick = () => { closeListPreview(); exportAllPDF(); };
     document.getElementById('lp-xlsx-btn').onclick = () => { closeListPreview(); exportAllExcel(); };
     document.getElementById('list-preview-modal').classList.remove('hidden');
@@ -1543,26 +1740,25 @@
   function printFromListPreview() { if (!LAST_PREVIEW_HTML) return; document.getElementById('print-area').innerHTML = LAST_PREVIEW_HTML; closeListPreview(); setTimeout(() => window.print(), 250); }
   function closeListPreview() { document.getElementById('list-preview-modal').classList.add('hidden'); }
 
-  // LIVE RESULT NOTIFICATIONS (No duplicate let!)
-  let LAST_NOTIFIED_STAMP = localStorage.getItem('sports27_last_notified') || '';
-  let CURRENT_TOAST_STAMP = '';
+  // LIVE RESULT NOTIFICATIONS (Persistent until action taken)
+  let LAST_NOTIFIED_STAMP = localStorage.getItem('sports27_last_notified') || '', CURRENT_TOAST_STAMP = '';
   function findLatestResultEntry(resultsObj) {
     const entries = Object.entries(resultsObj || {}); if (!entries.length) return null;
     entries.sort((a, b) => new Date(b[1].updatedAt || 0) - new Date(a[1].updatedAt || 0));
     const [key, rec] = entries[0]; return rec && rec.c1 ? { key, rec, stamp: `${key}|${rec.updatedAt || ''}` } : null;
   }
   function playNotifyChime() {
-    try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(660, ctx.currentTime); osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12); g.gain.setValueAtTime(0.18, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.45); } catch (_) {}
+    try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(660, ctx.currentTime); osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12); g.gain.setValueAtTime(0.18, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.45); } catch (_) {}
   }
   function markResultNotified() {
     document.getElementById('result-toast').classList.add('hidden');
     if (CURRENT_TOAST_STAMP) { LAST_NOTIFIED_STAMP = CURRENT_TOAST_STAMP; localStorage.setItem('sports27_last_notified', CURRENT_TOAST_STAMP); }
   }
   function showLatestResultNotification(entry) {
-    const [cat, game] = entry.key.split('||'); const r = entry.rec;
+    const [cat, game] = entry.key.split('||'), r = entry.rec;
     CURRENT_TOAST_STAMP = entry.stamp;
     document.getElementById('toast-title').textContent = `${getCategoryFullName(cat)} — ${game}`;
-    document.getElementById('toast-body').innerHTML = `🥇 1st: Chest ${r.c1}${r.n1 ? ` (${r.n1})` : ''}` + (r.c2 ? `<br>🥈 2nd: Chest ${r.c2}` : '') + (r.c3 ? `<br>🥉 3rd: Chest ${r.c3}` : '');
+    document.getElementById('toast-body').innerHTML = `🥇 1st: Chest ${escHtml(r.c1)}${r.n1 ? ` (${escHtml(r.n1)})` : ''}` + (r.c2 ? `<br>🥈 2nd: Chest ${escHtml(r.c2)}${r.n2 ? ` (${escHtml(r.n2)})` : ''}` : '') + (r.c3 ? `<br>🥉 3rd: Chest ${escHtml(r.c3)}${r.n3 ? ` (${escHtml(r.n3)})` : ''}` : '');
     document.getElementById('toast-announce-btn').onclick = () => { announceEventResult(entry.key); markResultNotified(); };
     document.getElementById('result-toast').classList.remove('hidden'); playNotifyChime();
   }
